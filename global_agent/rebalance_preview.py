@@ -170,7 +170,9 @@ def propose(receipt,holdings,plan,snapshot,blocks,now):
         if now-opened<COOLDOWN:
             row['state']='cooldown'
             continue
-        if any(IDS[k] in blocks for k in pos):
+        held_blocks={IDS[k]:blocks[IDS[k]] for k in pos if IDS[k] in blocks}
+        if held_blocks:
+            row['held_corporate_blocks']=held_blocks
             row['state']='held_corporate_event_review'
             continue
         r=h['risk'];last=h['last']
