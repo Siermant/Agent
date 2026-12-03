@@ -53,3 +53,47 @@ class RemoteTests(unittest.TestCase):
         self.assertNotEqual(a['status'][0],b['status'][0])
         self.assertNotIn('SECRET',json.dumps(a))
         self.assertFalse(a['status'][1]['real_trading'])
+
+    def test_validated_global_and_equity_reports(self):
+        from unittest.mock import patch
+        from global_agent.global_paper_initial import open_initial
+        from global_agent.global_paper_mark import mark
+        from global_agent.global_panel import export_panel
+        from test_delayed_global import delayed, plan, NOW as OPEN
+        with tempfile.TemporaryDirectory() as t:
+            root=Path(t)
+            equity=root/'equity';equity.mkdir()
+            g=root/'global';g.mkdir()
+            open_initial(g,plan(),delayed(),lambda:OPEN)
+            at=OPEN+timedelta(minutes=5)
+            def fetch(symbols):
+                s=delayed(at)
+                s['quotes']={k:s['quotes'][k] for k in symbols}
+                return s
+            v=mark(g,fetch,lambda:at)
+            export_panel(g,v,v)
+            f={'research_only':True,'real_trading':False,'eligible_for_orders':False}
+            row=dict(instrument_id='test',mic='XNAS',ticker='WMT',rank=1,
+                     return_20_pct=1,return_60_pct=2,annualized_volatility_pct=3,max_drawdown_60_pct=4,score=5)
+            report={'status':dict(f,state='ok',finished_utc=at.isoformat(),ranking_generated_utc=at.isoformat(),instruments=1,cohorts=1),
+                    'ranking':dict(f,state='ranked',generated_utc=at.isoformat(),expected_instruments=1,
+                                   cohorts=[dict(mic='XNAS',source='alpaca_iex_daily',last_session='2026-11-25',instruments=[row])])}
+            report['secret']='NEVER_EXPORT'
+            (equity/'panel.json').write_text(json.dumps(report))
+            with patch.dict('os.environ',{'GTA_GLOBAL_REPORT_DIR':str(g),'GTA_EQUITY_REPORT_DIR':str(equity)}):
+                out=snapshots(STATE,[],at)
+                self.assertEqual(out['status'][1]['global_paper']['fills_count'],4)
+                self.assertEqual(out['status'][1]['global_paper']['quote_delay_seconds'],900)
+                self.assertEqual(out['status'][1]['equity_research']['instruments'],1)
+                for key in ('hourly','daily'):
+                    p=out[key][1]
+                    self.assertEqual(p['diagnostics_schema'],2)
+                    self.assertEqual(p['portfolio_scope'],'core_crypto_and_placeholders')
+                    self.assertEqual(len(p['global_paper']['accounts']),5)
+                    self.assertEqual(len(p['global_paper']['fills']),4)
+                    self.assertEqual(p['equity_research']['cohorts'][0]['instruments'][0]['ticker'],'WMT')
+                self.assertNotIn('NEVER_EXPORT',json.dumps(out))
+                (g/'global.json').write_text('invalid')
+                bad=snapshots(STATE,[],at)
+                self.assertEqual(bad['hourly'][1]['global_paper']['state'],'unavailable')
+                self.assertNotIn('accounts',bad['hourly'][1]['global_paper'])
