@@ -1,0 +1,29 @@
+[Unit]
+Description=GTA isolated forward crypto experiment (paper only)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=gta-crypto-shadow
+DynamicUser=yes
+WorkingDirectory=/opt/gta-crypto-shadow
+StateDirectory=gta-crypto-shadow
+StateDirectoryMode=0700
+CacheDirectory=gta-crypto-shadow-export
+CacheDirectoryMode=0755
+ExecStart=/usr/bin/python3 -B -s -m global_agent.crypto_shadow
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+CapabilityBoundingSet=
+MemoryMax=192M
+CPUQuota=50%
+TimeoutStartSec=5min
