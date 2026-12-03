@@ -12,6 +12,7 @@ ExecStart=/usr/bin/python3 -B -s -m global_agent.crypto_shadow_remote
 UMask=0077
 NoNewPrivileges=yes
 ProtectSystem=strict
+BindReadOnlyPaths=/var/cache/private/gta-crypto-shadow-export:/run/gta-shadow-report
 ProtectHome=yes
 PrivateTmp=yes
 PrivateDevices=yes
