@@ -70,10 +70,12 @@ def signal(profile, closes, held):
     raise ValueError('Unknown profile')
 
 
-def run(bars, kind, benchmark, fee='0.0025', spread='0.002', slippage='0.001', min_fee='0', lot=None, *, spread_by_symbol=None):
+def run(bars, kind, benchmark, fee='0.0025', spread='0.002', slippage='0.001', min_fee='0', lot=None, *, spread_by_symbol=None, entry_gate='none'):
     """A-E over one aligned market/account type. Costs are user assumptions."""
     if kind not in CAPITALS or benchmark not in bars[0][1]:
         raise ValueError('Invalid account type or benchmark')
+    if entry_gate not in ('none','btc_trend') or (entry_gate=='btc_trend' and (kind!='crypto' or benchmark!='BTC-EUR')):
+        raise ValueError('Invalid experimental entry gate')
     fee, spread, slip, minimum = map(lambda x: D(str(x)), (fee, spread, slippage, min_fee))
     if any(not x.is_finite() for x in (fee, spread, slip, minimum)) or not (0 <= fee < 1 and 0 <= spread < 1 and 0 <= slip < 1 and minimum >= 0):
         raise ValueError('Invalid cost assumptions')
@@ -93,6 +95,10 @@ def run(bars, kind, benchmark, fee='0.0025', spread='0.002', slippage='0.001', m
     closes = defaultdict(list)
     history = {p: [] for p in 'ABCDE'}
     blocked = {p: 0 for p in 'ABCDE'}
+    diagnostics = {p:{'close_day_block_days':0,'close_week_block_days':0,
+                     'close_peak_block_days':0,'close_any_block_days':0,
+                     'close_cash_peak_block_days':0,'first_cash_peak_block_day':None,
+                     'last_cash_peak_block_day':None,'entry_gate_skip_days':0} for p in 'ABCD'}
     with tempfile.TemporaryDirectory() as tmp:
         ledger = Ledger(Path(tmp) / 'backtest.db', clock=lambda: clock[0])
         def states():
@@ -132,6 +138,9 @@ def run(bars, kind, benchmark, fee='0.0025', spread='0.002', slippage='0.001', m
                         current = states()[p]
                         if sym in current['positions'] or not signal(p, closes[sym], False):
                             continue
+                        if entry_gate=='btc_trend' and not signal('A',closes[benchmark],False):
+                            diagnostics[p]['entry_gate_skip_days']+=1
+                            break
                         mark = ledger.mark(p+':'+kind, q)
                         if mark['risk_blocked']:
                             blocked[p] += 1
@@ -148,6 +157,29 @@ def run(bars, kind, benchmark, fee='0.0025', spread='0.002', slippage='0.001', m
                 for p in 'ABCDE':
                     equity = D(ledger.mark(p+':'+kind, q)['equity_pln'])
                     history[p].append((day.isoformat(), equity))
+                # Observe committed close valuations without changing the risk model.
+                with ledger.tx() as db:
+                    for p in 'ABCD':
+                        account=p+':'+kind
+                        row,pos=ledger._account(db,account)
+                        equity=D(history[p][-1][1])
+                        day_block=equity<=D(row['day_equity'])*D('.98')
+                        week_block=equity<=D(row['week_equity'])*D('.95')
+                        peak_block=equity<=D(row['peak'])*D('.90')
+                        d=diagnostics[p]
+                        d['close_day_block_days']+=int(day_block)
+                        d['close_week_block_days']+=int(week_block)
+                        d['close_peak_block_days']+=int(peak_block)
+                        d['close_any_block_days']+=int(day_block or week_block or peak_block)
+                        cash_lock=peak_block and not pos
+                        d['close_cash_peak_block_days']+=int(cash_lock)
+                        if cash_lock:
+                            d['first_cash_peak_block_day']=d['first_cash_peak_block_day'] or day.isoformat()
+                            d['last_cash_peak_block_day']=day.isoformat()
+                        d['terminal_cash_peak_block']=bool(cash_lock)
+                        d['terminal_held_symbols']=len(pos)
+                        d['terminal_risk_peak_pln']=str(row['peak'])
+                        d['terminal_equity_pln']=str(equity)
             for sym, (_, close) in values.items():
                 closes[sym].append(close)
         result = {}
@@ -159,7 +191,7 @@ def run(bars, kind, benchmark, fee='0.0025', spread='0.002', slippage='0.001', m
                 drawdown = max(drawdown, 1-equity/peak)
             end = history[p][-1][1]
             result[p] = {'equity_pln': str(end), 'return_pct': str((end/CAPITALS[kind]-1)*100), 'max_close_drawdown_pct': str(drawdown*100), 'fills': state['fills'], 'blocked': blocked[p], 'history': history[p]}
-    return {'mode':'offline_backtest', 'account_type':kind, 'benchmark':benchmark, 'warmup_sessions':WARMUP, 'assumptions':{'fee':str(fee),'spread':str(spread) if spread_by_symbol is None else None,'spread_by_symbol':{s:str(v) for s,v in sorted(spreads.items())},'slippage':str(slip),'min_fee':str(minimum),'lot':str(step)}, 'limitations':['PLN input, externally verified aligned sessions and eligibility','No taxes, dividends, corporate actions, intraday stops or liquidity model','D is rules-based; C is not yet a true grid','Benchmark has higher exposure than active profiles; compare risk as well as returns'], 'profiles':result}
+    return {'mode':'offline_backtest', 'account_type':kind, 'benchmark':benchmark, 'warmup_sessions':WARMUP, 'assumptions':{'fee':str(fee),'spread':str(spread) if spread_by_symbol is None else None,'spread_by_symbol':{s:str(v) for s,v in sorted(spreads.items())},'slippage':str(slip),'min_fee':str(minimum),'lot':str(step)}, 'limitations':['PLN input, externally verified aligned sessions and eligibility','No taxes, dividends, corporate actions, intraday stops or liquidity model','D is rules-based; C is not yet a true grid','Benchmark has higher exposure than active profiles; compare risk as well as returns'], 'entry_gate':entry_gate,'risk_diagnostics':diagnostics,'profiles':result}
 
 
 def main():
