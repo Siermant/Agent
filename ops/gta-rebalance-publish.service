@@ -1,0 +1,25 @@
+[Unit]
+Description=Publish Global rebalance research diagnostics
+Wants=network-online.target
+After=network-online.target gta-rebalance-preview.service gta-dividend-publish.service
+
+[Service]
+Type=oneshot
+DynamicUser=yes
+WorkingDirectory=/opt/gta-rebalance-publisher
+LoadCredential=github-token:/etc/gta-secrets/github-token
+ExecStart=/usr/bin/python3 -B -s -m global_agent.rebalance_remote
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+CapabilityBoundingSet=
+MemoryMax=128M
+CPUQuota=50%
+TimeoutStartSec=90s
