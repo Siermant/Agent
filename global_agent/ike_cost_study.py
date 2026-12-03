@@ -16,6 +16,8 @@ from .ledger import positive
 
 CENT=D('.01')
 MODELS=('hold','monthly','quarterly')
+ALL_MODELS=MODELS+('threshold_5pp',)
+DRIFT_LIMIT=D('.05')
 COSTS={'base':(D('.002'),D(5),D('.0025'),D('.002'),D('.001')),
        'stress':(D('.004'),D(10),D('.005'),D('.004'),D('.002'))}
 FLAGS=dict(SAFE,reference_baskets_only=False,transaction_costs_included=True,
@@ -40,8 +42,15 @@ def cycle_key(day,mode):
     if mode=='quarterly':return day.year,(day.month-1)//3
     return None
 
+def allocation_drift(qty,cash,prices,weights):
+    equity=cash+sum(qty[s]*prices[s] for s in weights)
+    if equity<=0:raise ValueError('Invalid reference equity')
+    errors=[abs(qty[s]*prices[s]/equity-w) for s,w in weights.items()]
+    errors.append(abs(cash/equity-(1-sum(weights.values()))))
+    return max(errors)
+
 def simulate(series,days,weights,mode,model):
-    if mode not in MODELS or model not in COSTS or not days or days!=sorted(set(days)):
+    if mode not in ALL_MODELS or model not in COSTS or not days or days!=sorted(set(days)):
         raise ValueError('Invalid simulation configuration')
     if not weights or not set(weights)<=set(series) or any(not D(0)<w<=1 for w in weights.values()) or sum(weights.values())>1:
         raise ValueError('Invalid basket weights')
@@ -55,7 +64,10 @@ def simulate(series,days,weights,mode,model):
         opening={s:series[s][day][0] for s in weights}
         closing={s:series[s][day][1] for s in weights}
         key=cycle_key(day,mode)
-        if i==0 or (mode!='hold' and key!=previous):
+        # Threshold signals use only the previous completed close.
+        drift_due=(i>0 and mode=='threshold_5pp' and
+                   allocation_drift(qty,cash,{s:series[s][days[i-1]][1] for s in weights},weights)>=DRIFT_LIMIT)
+        if i==0 or (mode in ('monthly','quarterly') and key!=previous) or drift_due:
             equity=cash+sum(qty[s]*opening[s] for s in weights)
             reserve=equity*(1-sum(weights.values()))
             targets={s:floor(equity*w/opening[s]) for s,w in weights.items()}
@@ -113,7 +125,9 @@ def load_series(request,fx_source,now):
         series[s]={d:(opens[d]*fx_by_day[d][1],validated[d][0]*fx_by_day[d][1]) for d in days}
     return days,series,fx_by_day[days[-1]][0]
 
-def run(request,fx_source=rates,now=None):
+def run(request,fx_source=rates,now=None,*,modes=MODELS):
+    if not modes or len(set(modes))!=len(modes) or not set(modes)<=set(ALL_MODELS):
+        raise ValueError('Invalid research modes')
     now=now or datetime.now(timezone.utc)
     days,series,fx_date=load_series(request,fx_source,now)
     recent=[d for d in days if d>=days[-1]-timedelta(days=119)]
@@ -122,7 +136,7 @@ def run(request,fx_source=rates,now=None):
         if len(window)<61:raise ValueError('Insufficient study window')
         data={s:{d:v[d] for d in window} for s,v in series.items()}
         for name,weights in WEIGHTS.items():
-            for mode in MODELS:
+            for mode in modes:
                 for model in COSTS:
                     results.append(dict(window=label,basket=name,rebalance=mode,cost_model=model,
                         first_session=str(window[0]),last_session=str(window[-1]),sessions=len(window),
@@ -131,6 +145,8 @@ def run(request,fx_source=rates,now=None):
                 historical_not_forward=True,source='eodhd_xetra_daily',
                 fx_date=str(fx_date),price_basis='raw_open_and_close_prior_nbp_fx',
                 adjustment_ratio_guard_only=True,
+                rebalance_modes=list(modes),threshold_drift_absolute_pp='5',
+                threshold_signal='prior_completed_close_including_cash',
                 cost_assumptions={k:dict(zip(('commission_rate','minimum_commission_pln','fx_rate_per_side','full_spread','slippage_per_side'),map(str,v))) for k,v in COSTS.items()},
                 limitations=['Research baskets only; existing ledger limits unchanged',
                              'Opening price and prior NBP rate are indicative not executable',
