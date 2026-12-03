@@ -1,0 +1,27 @@
+[Unit]
+Description=GTA private local IKE historical research
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+DynamicUser=yes
+WorkingDirectory=/opt/gta-ike-research
+StateDirectory=gta-ike-research
+StateDirectoryMode=0700
+LoadCredential=eodhd-token:/etc/gta-secrets/eodhd-token
+ExecStart=/usr/bin/python3 -B -s -m global_agent.ike_job
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+CapabilityBoundingSet=
+MemoryMax=192M
+CPUQuota=50%
+TimeoutStartSec=5min
