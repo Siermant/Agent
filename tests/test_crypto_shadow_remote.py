@@ -1,11 +1,16 @@
 import json
+import unittest
 from datetime import timedelta
 from global_agent.crypto_shadow import initialize
 from global_agent.crypto_shadow_remote import summarize,publish
 from global_agent.paper_live import UNIVERSE
-from test_crypto_shadow import ShadowTests
+import test_crypto_shadow as fixtures
 
-class ShadowRemoteTests(ShadowTests):
+class ShadowRemoteTests(unittest.TestCase):
+    setUp=fixtures.ShadowTests.setUp
+    context=fixtures.ShadowTests.context
+    quotes=fixtures.ShadowTests.quotes
+    step=fixtures.ShadowTests.step
     def write(self,r):
         (self.root/'shadow.json').write_text(json.dumps(r))
     def test_publish_valid_report_and_reject_bad_equity(self):
