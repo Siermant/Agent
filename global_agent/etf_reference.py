@@ -56,8 +56,10 @@ def parse_general(raw,start,end,now):
 def reference(asset_request,calendar_request,general_request,bar_request,fx_source,now,anchor):
     if now.utcoffset() is None:raise ValueError('Timezone required')
     end=now.astimezone(NY).date()-timedelta(days=1)
-    start=end-timedelta(days=119)
-    if not start<=anchor<=end:raise ValueError('Anchor outside completed history')
+    # Preserve the original anchor beyond the rolling indicator window.
+    start=min(end-timedelta(days=119),anchor)
+    if not start<=anchor<=end or (end-start).days>365:
+        raise ValueError('Anchor outside bounded completed history; extension required')
     sessions=parse_general(general_request(start,end),start,end,now)
     for mic in ('XNAS','XNYS'):
         if parse_calendar(calendar_request(mic,start,end),mic,start,end,now)!=sessions:
