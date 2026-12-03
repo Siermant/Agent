@@ -1,0 +1,11 @@
+[Unit]
+Description=Daily completed-session ETF references
+
+[Timer]
+OnCalendar=*-*-* 07:25:00 Europe/Warsaw
+Persistent=true
+AccuracySec=30s
+Unit=gta-etf-reference.service
+
+[Install]
+WantedBy=timers.target
