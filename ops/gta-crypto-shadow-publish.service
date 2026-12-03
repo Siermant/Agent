@@ -6,7 +6,7 @@ After=network-online.target gta-crypto-shadow.service gta-dividend-publish.servi
 [Service]
 Type=oneshot
 DynamicUser=yes
-WorkingDirectory=/opt/gta-crypto-shadow-publisher
+WorkingDirectory=/opt/gta-crypto-shadow-publisher-v2
 LoadCredential=github-token:/etc/gta-secrets/github-token
 ExecStart=/usr/bin/python3 -B -s -m global_agent.crypto_shadow_remote
 UMask=0077
