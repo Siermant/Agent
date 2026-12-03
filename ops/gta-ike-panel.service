@@ -1,0 +1,26 @@
+[Unit]
+Description=Local-only read-only IKE research panel
+Requires=gta-ike-panel.socket
+After=gta-ike-panel.socket
+
+[Service]
+Type=simple
+DynamicUser=yes
+WorkingDirectory=/opt/gta-ike-research-v2
+BindReadOnlyPaths=/var/cache/private/gta-ike-panel-export:/run/gta-ike-report
+ExecStart=/usr/bin/python3 -B -s -m global_agent.ike_panel
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+PrivateNetwork=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX
+CapabilityBoundingSet=
+MemoryMax=96M
+CPUQuota=25%
+TasksMax=8
