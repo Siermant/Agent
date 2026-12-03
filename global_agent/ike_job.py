@@ -7,7 +7,7 @@ from .ike_cost_study import run,ALL_MODELS,FLAGS
 from .ucits_preflight import client
 from .crypto_shadow import atomic_write
 
-def refresh(root,fetch,clock=lambda:datetime.now(timezone.utc)):
+def refresh(root,fetch,clock=lambda:datetime.now(timezone.utc),*,export_dir=None):
     try:
         r=fetch()
         if (any(r.get(k) is not v for k,v in FLAGS.items()) or r.get('state')!='ike_cost_study'
@@ -19,6 +19,8 @@ def refresh(root,fetch,clock=lambda:datetime.now(timezone.utc)):
     raw=json.dumps(r,allow_nan=False).encode()
     if len(raw)>262144:raise ValueError('Oversized report')
     atomic_write(root,'ike.json',raw,0o600)
+    if export_dir is not None:
+        atomic_write(export_dir,'ike.json',raw,0o644)
     return r
 
 def main():
@@ -28,7 +30,9 @@ def main():
         path=Path(os.environ['CREDENTIALS_DIRECTORY'])/'eodhd-token'
         with path.open(encoding='ascii') as f:token=f.read(257).strip()
         return run(client(token),modes=ALL_MODELS)
-    r=refresh(root,fetch)
+    export=Path(os.environ['CACHE_DIRECTORY'])
+    if export!=Path('/var/cache/gta-ike-panel-export'):raise SystemExit('Unexpected cache directory')
+    r=refresh(root,fetch,export_dir=export)
     # Journal exposes status only, not market data, portfolio results or token.
     status={k:r[k] for k in ('state','checked_utc','error_type','http_status') if k in r}
     status.update(real_trading=False,local_only=True,scenarios=len(r.get('results',[])))
