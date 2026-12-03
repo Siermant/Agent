@@ -1,0 +1,11 @@
+[Unit]
+Description=GTA weekday Global portfolio review (research only)
+
+[Timer]
+OnCalendar=Mon..Fri *-*-* 12:00:00 America/New_York
+Persistent=false
+AccuracySec=30s
+Unit=gta-rebalance-preview.service
+
+[Install]
+WantedBy=timers.target
