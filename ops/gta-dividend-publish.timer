@@ -1,0 +1,11 @@
+[Unit]
+Description=GTA dividend diagnostics publication and retry
+
+[Timer]
+OnCalendar=*-*-* *:00/30:00 Europe/Warsaw
+Persistent=true
+AccuracySec=30s
+Unit=gta-dividend-publish.service
+
+[Install]
+WantedBy=timers.target
