@@ -41,7 +41,10 @@ def load_context(day, universe=UNIVERSE):
 
 
 class PaperRunner:
-    def __init__(self, ledger, store, context=None, universe=None):
+    def __init__(self, ledger, store, context=None, universe=None, *, entry_gate='none'):
+        if entry_gate not in ('none','btc_trend'):
+            raise ValueError('Invalid entry gate')
+        self.entry_gate=entry_gate
         self.ledger = ledger
         self.store = store
         self.universe = tuple(configured_universe() if universe is None else universe)
@@ -133,6 +136,9 @@ class PaperRunner:
                 if held:
                     side, qty = 'sell', held
                 else:
+                    if p != 'E' and self.entry_gate=='btc_trend' and not signal('A',closes['BTC-EUR'],False):
+                        self.record(account,day,sym,'btc_trend_gate')
+                        continue
                     side = 'buy'
                     mark = self.ledger.mark(account,quotes)
                     cash, equity = D(state['cash_pln']),D(mark['equity_pln'])
