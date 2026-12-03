@@ -1,0 +1,11 @@
+[Unit]
+Description=Daily local IKE research, one data cycle
+
+[Timer]
+OnCalendar=*-*-* 07:45:00 Europe/Warsaw
+Persistent=true
+AccuracySec=30s
+Unit=gta-ike-research.service
+
+[Install]
+WantedBy=timers.target
