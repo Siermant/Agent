@@ -1,0 +1,11 @@
+[Unit]
+Description=GTA forward crypto experiment daily decisions and periodic valuation
+
+[Timer]
+OnCalendar=*-*-* 00/6:10:00 UTC
+Persistent=true
+AccuracySec=30s
+Unit=gta-crypto-shadow.service
+
+[Install]
+WantedBy=timers.target
