@@ -1,0 +1,26 @@
+[Unit]
+Description=Publish ETF benchmark research diagnostics
+Wants=network-online.target
+After=network-online.target gta-etf-reference.service gta-crypto-shadow-publish.service
+
+[Service]
+Type=oneshot
+DynamicUser=yes
+WorkingDirectory=/opt/gta-etf-reference
+LoadCredential=github-token:/etc/gta-secrets/github-token
+BindReadOnlyPaths=/var/cache/private/gta-etf-export:/run/gta-etf-report
+ExecStart=/usr/bin/python3 -B -s -m global_agent.etf_remote
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+CapabilityBoundingSet=
+CPUQuota=50%
+MemoryMax=128M
+TimeoutStartSec=90s
