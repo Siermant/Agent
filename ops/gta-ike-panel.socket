@@ -1,0 +1,12 @@
+[Unit]
+Description=Private IKE panel UNIX socket for the agent SSH user
+
+[Socket]
+ListenStream=/run/gta-ike-panel.sock
+SocketUser=agent
+SocketMode=0600
+RemoveOnStop=yes
+Service=gta-ike-panel.service
+
+[Install]
+WantedBy=sockets.target
