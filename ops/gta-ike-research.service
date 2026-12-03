@@ -6,9 +6,11 @@ After=network-online.target
 [Service]
 Type=oneshot
 DynamicUser=yes
-WorkingDirectory=/opt/gta-ike-research
+WorkingDirectory=/opt/gta-ike-research-v2
 StateDirectory=gta-ike-research
 StateDirectoryMode=0700
+CacheDirectory=gta-ike-panel-export
+CacheDirectoryMode=0755
 LoadCredential=eodhd-token:/etc/gta-secrets/eodhd-token
 ExecStart=/usr/bin/python3 -B -s -m global_agent.ike_job
 UMask=0077
