@@ -70,13 +70,22 @@ def signal(profile, closes, held):
     raise ValueError('Unknown profile')
 
 
-def run(bars, kind, benchmark, fee='0.0025', spread='0.002', slippage='0.001', min_fee='0', lot=None):
+def run(bars, kind, benchmark, fee='0.0025', spread='0.002', slippage='0.001', min_fee='0', lot=None, *, spread_by_symbol=None):
     """A-E over one aligned market/account type. Costs are user assumptions."""
     if kind not in CAPITALS or benchmark not in bars[0][1]:
         raise ValueError('Invalid account type or benchmark')
     fee, spread, slip, minimum = map(lambda x: D(str(x)), (fee, spread, slippage, min_fee))
     if any(not x.is_finite() for x in (fee, spread, slip, minimum)) or not (0 <= fee < 1 and 0 <= spread < 1 and 0 <= slip < 1 and minimum >= 0):
         raise ValueError('Invalid cost assumptions')
+    symbols = set(bars[0][1])
+    if spread_by_symbol is None:
+        spreads = {s:spread for s in symbols}
+    else:
+        if set(spread_by_symbol) != symbols:
+            raise ValueError('Spread assumptions must match the complete universe')
+        spreads = {s:D(str(v)) for s,v in spread_by_symbol.items()}
+        if any(not v.is_finite() or not 0<=v<1 for v in spreads.values()):
+            raise ValueError('Invalid per-symbol spread')
     step = positive(lot if lot is not None else ('0.000001' if kind == 'crypto' else '1'))
     def round_qty(q):
         return (q / step).to_integral_value(rounding=ROUND_DOWN) * step
@@ -89,7 +98,7 @@ def run(bars, kind, benchmark, fee='0.0025', spread='0.002', slippage='0.001', m
         def states():
             return {p['account'].split(':')[0]: p for p in ledger.status() if p['account'].endswith(':'+kind)}
         def quotes(values, idx):
-            return {s: (v[idx]*(1-spread/2), v[idx]*(1+spread/2), clock[0]) for s,v in values.items()}
+            return {s: (v[idx]*(1-spreads[s]/2), v[idx]*(1+spreads[s]/2), clock[0]) for s,v in values.items()}
         def fill(p, sym, side, qty, q, day):
             if qty <= 0:
                 return False
@@ -150,7 +159,7 @@ def run(bars, kind, benchmark, fee='0.0025', spread='0.002', slippage='0.001', m
                 drawdown = max(drawdown, 1-equity/peak)
             end = history[p][-1][1]
             result[p] = {'equity_pln': str(end), 'return_pct': str((end/CAPITALS[kind]-1)*100), 'max_close_drawdown_pct': str(drawdown*100), 'fills': state['fills'], 'blocked': blocked[p], 'history': history[p]}
-    return {'mode':'offline_backtest', 'account_type':kind, 'benchmark':benchmark, 'warmup_sessions':WARMUP, 'assumptions':{'fee':str(fee),'spread':str(spread),'slippage':str(slip),'min_fee':str(minimum),'lot':str(step)}, 'limitations':['PLN input, externally verified aligned sessions and eligibility','No taxes, dividends, corporate actions, intraday stops or liquidity model','D is rules-based; C is not yet a true grid','Benchmark has higher exposure than active profiles; compare risk as well as returns'], 'profiles':result}
+    return {'mode':'offline_backtest', 'account_type':kind, 'benchmark':benchmark, 'warmup_sessions':WARMUP, 'assumptions':{'fee':str(fee),'spread':str(spread) if spread_by_symbol is None else None,'spread_by_symbol':{s:str(v) for s,v in sorted(spreads.items())},'slippage':str(slip),'min_fee':str(minimum),'lot':str(step)}, 'limitations':['PLN input, externally verified aligned sessions and eligibility','No taxes, dividends, corporate actions, intraday stops or liquidity model','D is rules-based; C is not yet a true grid','Benchmark has higher exposure than active profiles; compare risk as well as returns'], 'profiles':result}
 
 
 def main():
