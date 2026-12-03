@@ -102,8 +102,8 @@ def summarize(directory,now):
                              missing_symbols=missing,accounts=rows)
         return dict(out,state='shadow_review',fx_date=fx.isoformat(),quote_source='OKX EEA',
                     btc_trend=r['btc_trend'],cohorts=clean)
-    except (OSError,ValueError,TypeError,KeyError,ArithmeticError,AttributeError):
-        return dict(base,state='unavailable')
+    except (OSError,ValueError,TypeError,KeyError,ArithmeticError,AttributeError) as exc:
+        return dict(base,state='unavailable',error_type=type(exc).__name__)
 
 def publish(directory,token_path,now=None,sink_factory=GitHubSink):
     from . import remote_diag
@@ -118,7 +118,7 @@ def publish(directory,token_path,now=None,sink_factory=GitHubSink):
 def main():
     try:
         token=Path(os.environ['CREDENTIALS_DIRECTORY'])/'github-token'
-        r=publish('/var/cache/gta-crypto-shadow-export',token)
+        r=publish('/run/gta-shadow-report',token)
         print(json.dumps({k:v for k,v in r.items() if k!='cohorts'},indent=2))
     except Exception as exc:
         print(json.dumps(dict(FLAGS,state='publish_failed',error_type=type(exc).__name__)))
