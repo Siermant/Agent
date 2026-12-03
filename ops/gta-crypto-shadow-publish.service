@@ -1,0 +1,25 @@
+[Unit]
+Description=Publish isolated crypto paper experiment diagnostics
+Wants=network-online.target
+After=network-online.target gta-crypto-shadow.service gta-dividend-publish.service gta-rebalance-publish.service
+
+[Service]
+Type=oneshot
+DynamicUser=yes
+WorkingDirectory=/opt/gta-crypto-shadow-publisher
+LoadCredential=github-token:/etc/gta-secrets/github-token
+ExecStart=/usr/bin/python3 -B -s -m global_agent.crypto_shadow_remote
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+CapabilityBoundingSet=
+MemoryMax=128M
+CPUQuota=50%
+TimeoutStartSec=90s
