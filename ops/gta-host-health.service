@@ -1,0 +1,25 @@
+[Unit]
+Description=GTA read-only host health report
+
+[Service]
+Type=oneshot
+DynamicUser=yes
+WorkingDirectory=/opt/gta-host-health-v2
+StateDirectory=gta-host-health
+StateDirectoryMode=0700
+ExecStart=/usr/bin/python3 -B -s -m global_agent.host_health --output /var/lib/gta-host-health/health.json
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+PrivateNetwork=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX
+CapabilityBoundingSet=
+MemoryMax=128M
+CPUQuota=50%
+TimeoutStartSec=3min

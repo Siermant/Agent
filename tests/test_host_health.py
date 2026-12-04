@@ -1,6 +1,9 @@
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
 import subprocess
 import unittest
-from global_agent.host_health import JOBS, assess, collect
+from global_agent.host_health import JOBS, DEPENDENT, assess, assess_service, collect, save
 
 def timer(**changes):
     return dict(LoadState="loaded", ActiveState="active",
@@ -27,7 +30,7 @@ class HostHealthTests(unittest.TestCase):
     def test_collect(self):
         report = collect(lambda unit: timer() if unit.endswith(".timer") else service())
         self.assertEqual(report["state"], "ok")
-        self.assertEqual(len(report["jobs"]), len(JOBS))
+        self.assertEqual(len(report["jobs"]), len(JOBS) + len(DEPENDENT))
         self.assertFalse(report["real_trading"])
     def test_timeout(self):
         def query(unit):
@@ -37,4 +40,28 @@ class HostHealthTests(unittest.TestCase):
         report = collect(query)
         self.assertEqual(report["state"], "failed")
         self.assertEqual(report["jobs"][0]["state"], "unknown")
-        self.assertEqual(len(report["jobs"]), len(JOBS))
+        self.assertEqual(len(report["jobs"]), len(JOBS) + len(DEPENDENT))
+
+    def test_dependent_failure(self):
+        def query(unit):
+            if unit == "gta-rebalance-publish.service":
+                return service(Result="exit-code")
+            return timer() if unit.endswith(".timer") else service()
+        report = collect(query)
+        row = next(r for r in report["jobs"] if r["job"] == "rebalance-publish")
+        self.assertEqual(row["kind"], "dependent")
+        self.assertEqual(row["state"], "failed")
+        self.assertEqual(report["state"], "failed")
+    def test_running_without_next_elapse(self):
+        self.assertEqual(assess(timer(NextElapseUSecRealtime="n/a"),
+                                service(ActiveState="activating")), "running")
+    def test_never_run_dependent(self):
+        self.assertEqual(assess_service(service(ExecMainStartTimestamp="n/a")), "not_run")
+    def test_save(self):
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "health.json"
+            save({"state":"ok"}, path)
+            save({"state":"failed"}, path)
+            self.assertEqual(json.loads(path.read_text()), {"state":"failed"})
+            self.assertEqual(path.stat().st_mode & 0o777, 0o600)
+            self.assertEqual(list(Path(tmp).iterdir()), [path])
