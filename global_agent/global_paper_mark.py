@@ -115,6 +115,25 @@ def mark(root,fetch,clock=None):
                     quote_observed_from_utc=min(moment(q['observed_at']) for q in snapshot['quotes'].values()).isoformat(),
                     quote_observed_to_utc=max(moment(q['observed_at']) for q in snapshot['quotes'].values()).isoformat(),accounts=rows,history=history,fills=fills)
 
+def failure_report(root,cache,exc,phase,now=None):
+    """Retain the last real paper mark, clearly marked failed, not fresh."""
+    error=dict(FLAGS,state='failed',checked_utc=(now or datetime.now(timezone.utc)).isoformat(),
+               error_type=type(exc).__name__,failure_phase=phase)
+    if isinstance(exc,sqlite3.Error):
+        code=getattr(exc,'sqlite_errorcode',None)
+        name=getattr(exc,'sqlite_errorname',None)
+        if type(code) is int and 0<=code<=65535:error['sqlite_errorcode']=code
+        if isinstance(name,str) and name.startswith('SQLITE_') and len(name)<=80 and name.isascii() and name.replace('_','').isalnum():
+            error['sqlite_errorname']=name
+    publish(error,root/'valuation-status.json')
+    if cache:
+        try:
+            previous=json.loads((root/'valuation.json').read_text())
+            export_panel(cache,error,previous)
+        except (OSError,ValueError,TypeError,KeyError,AttributeError,ArithmeticError):
+            export_panel(cache,error,None)
+    return error
+
 def main():
     root=Path(os.environ['STATE_DIRECTORY'])
     if root.name!='gta-global-paper':
@@ -124,14 +143,17 @@ def main():
         receipt=read_existing(root/'global-paper.db')
         feed='delayed_sip' if quote_delay(receipt['quote_source'])==900 else 'iex'
         return qualify(*clients(key,secret,symbols=symbols,feed=feed),symbols=symbols,include_quotes=True,feed=feed)
+    phase='mark'
     try:
         result=mark(root,fetch)
+        phase='persist'
         if result['state']=='valued':
             publish(result,root/'valuation.json')
         status={k:v for k,v in result.items() if k not in ('accounts','history','fills')}
         publish(status,root/'valuation-status.json')
         cache=os.getenv('CACHE_DIRECTORY')
         if cache:
+            phase='panel'
             previous=None
             if result['state']=='valued':
                 previous=result
@@ -140,11 +162,7 @@ def main():
             export_panel(cache,status,previous)
         print(json.dumps({k:v for k,v in result.items() if k not in ('history','fills')},allow_nan=False))
     except Exception as exc:
-        error=dict(FLAGS,state='failed',checked_utc=datetime.now(timezone.utc).isoformat(),error_type=type(exc).__name__)
-        publish(error,root/'valuation-status.json')
-        cache=os.getenv('CACHE_DIRECTORY')
-        if cache:
-            export_panel(cache,error,None)
+        error=failure_report(root,os.getenv('CACHE_DIRECTORY'),exc,phase)
         print(json.dumps(error))
         raise SystemExit(1)
 
