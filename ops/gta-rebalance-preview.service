@@ -1,12 +1,13 @@
 [Unit]
 Description=GTA read-only Global rebalance research
 Wants=network-online.target
-After=network-online.target gta-corporate-audit.service gta-global-mark.service
+Requires=gta-global-input.service gta-audit-input.service
+After=network-online.target gta-corporate-audit.service gta-global-mark.service gta-global-input.service gta-audit-input.service
 
 [Service]
 Type=oneshot
 User=root
-WorkingDirectory=/opt/gta-rebalance-preview
+WorkingDirectory=/opt/gta-global-sqlite-v2
 CacheDirectory=gta-rebalance-export
 CacheDirectoryMode=0755
 LoadCredential=alpaca-paper.json:/etc/gta-secrets/alpaca-paper.json
@@ -14,7 +15,8 @@ ExecStart=/usr/bin/python3 -B -s -m ops.rebalance_job
 UMask=0077
 NoNewPrivileges=yes
 ProtectSystem=full
-ReadOnlyPaths=/opt
+ReadOnlyPaths=/opt /var/cache/private/gta-global-input /var/cache/private/gta-audit-input
+InaccessiblePaths=/var/lib/private/gta-global-paper /var/lib/private/gta-corporate-audit
 ProtectHome=yes
 PrivateTmp=yes
 PrivateDevices=yes
