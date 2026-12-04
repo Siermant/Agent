@@ -1,12 +1,13 @@
 [Unit]
 Description=GTA verified dividend register (no cash posting)
 Wants=network-online.target
-After=network-online.target gta-corporate-audit.service
+Requires=gta-global-input.service gta-audit-input.service
+After=network-online.target gta-corporate-audit.service gta-global-input.service gta-audit-input.service
 
 [Service]
 Type=oneshot
 User=root
-WorkingDirectory=/opt/gta-dividend-job
+WorkingDirectory=/opt/gta-global-sqlite-v2
 StateDirectory=gta-dividend-register
 StateDirectoryMode=0700
 CacheDirectory=gta-dividend-export
@@ -16,7 +17,8 @@ ExecStart=/usr/bin/python3 -B -s -m ops.dividend_job
 UMask=0077
 NoNewPrivileges=yes
 ProtectSystem=full
-ReadOnlyPaths=/opt
+ReadOnlyPaths=/opt /var/cache/private/gta-global-input /var/cache/private/gta-audit-input
+InaccessiblePaths=/var/lib/private/gta-global-paper /var/lib/private/gta-corporate-audit
 ProtectHome=yes
 PrivateTmp=yes
 PrivateDevices=yes
