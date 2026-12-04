@@ -62,47 +62,53 @@ def historical(db, qualified, now):
         seen.add(ident)
     return credits,seen
 
-def cycle(db,report,now,original,noncash,*,request=get_json):
+def cycle_in_transaction(db,report,now,original,noncash,*,request=get_json):
+    if not db.in_transaction:
+        raise ValueError('Caller must own the write transaction')
     qualified=plan(report,now)
     states={r["state"] for r in qualified["events"]}
     if states & {"frozen_review","refresh_register_after_payable_date"}:
         raise ValueError("Unresolved entitlement; no credit")
+    credits,seen=historical(db,qualified,now)
+    reconcile(db,modeled_credits=credits)
+    unchanged(db,original,noncash)
+    validate_holdings(db,report)
+    # Reject a source valuation later than this rehearsal cycle.
+    if any(moment(stamp)>now for (stamp,) in db.execute("SELECT at FROM snapshots")):
+        raise ValueError("Future snapshot in candidate")
+    due={r["settlement_id"] for r in qualified["events"] if r["state"]==READY}
+    missing=due-seen
+    fx=None
+    if missing:
+        fx=reference(now,request=request,clock=lambda:now)
+        batch=modeled_batch(report,now,{k:fx[k] for k in ("fx_date","fx_available_at","pln_per_usd")})
+        if set(batch)!=due:
+            raise ValueError("Incomplete modeled batch")
+        for ident in sorted(missing):
+            event=batch[ident]
+            a=event["credit"]["account"]
+            body=canonical(event)
+            amount=money(event["tax"]["modeled_cash_after_reserve_pln"])
+            db.execute("INSERT INTO dividend_cash_events VALUES(?,?,?,?,?)",
+                       (ident,a,now.isoformat(),body,digest(body)))
+            cash=money(db.execute("SELECT cash FROM accounts WHERE id=?",(a,)).fetchone()[0])
+            db.execute("UPDATE accounts SET cash=? WHERE id=?",(str(cash+amount),a))
+    credits,after=historical(db,qualified,now)
+    if after!=due:
+        raise ValueError("Incomplete cash history")
+    reconcile(db,modeled_credits=credits)
+    unchanged(db,original,noncash)
+    return dict(FLAGS,state="cycle_ok",checked_utc=now.isoformat(),
+                new_cash_events=len(missing),total_cash_events=len(after),
+                modeled_credit_pln=str(sum(credits.values(),D("0.00"))),
+                fx_requested=fx is not None,fx=fx)
+
+def cycle(db,report,now,original,noncash,*,request=get_json):
     db.execute("BEGIN IMMEDIATE")
     try:
-        credits,seen=historical(db,qualified,now)
-        reconcile(db,modeled_credits=credits)
-        unchanged(db,original,noncash)
-        validate_holdings(db,report)
-        # Reject a source valuation later than this rehearsal cycle.
-        if any(moment(stamp)>now for (stamp,) in db.execute("SELECT at FROM snapshots")):
-            raise ValueError("Future snapshot in candidate")
-        due={r["settlement_id"] for r in qualified["events"] if r["state"]==READY}
-        missing=due-seen
-        fx=None
-        if missing:
-            fx=reference(now,request=request,clock=lambda:now)
-            batch=modeled_batch(report,now,{k:fx[k] for k in ("fx_date","fx_available_at","pln_per_usd")})
-            if set(batch)!=due:
-                raise ValueError("Incomplete modeled batch")
-            for ident in sorted(missing):
-                event=batch[ident]
-                a=event["credit"]["account"]
-                body=canonical(event)
-                amount=money(event["tax"]["modeled_cash_after_reserve_pln"])
-                db.execute("INSERT INTO dividend_cash_events VALUES(?,?,?,?,?)",
-                           (ident,a,now.isoformat(),body,digest(body)))
-                cash=money(db.execute("SELECT cash FROM accounts WHERE id=?",(a,)).fetchone()[0])
-                db.execute("UPDATE accounts SET cash=? WHERE id=?",(str(cash+amount),a))
-        credits,after=historical(db,qualified,now)
-        if after!=due:
-            raise ValueError("Incomplete cash history")
-        reconcile(db,modeled_credits=credits)
-        unchanged(db,original,noncash)
+        result=cycle_in_transaction(db,report,now,original,noncash,request=request)
         db.commit()
-        return dict(FLAGS,state="cycle_ok",checked_utc=now.isoformat(),
-                    new_cash_events=len(missing),total_cash_events=len(after),
-                    modeled_credit_pln=str(sum(credits.values(),D("0.00"))),
-                    fx_requested=fx is not None,fx=fx)
+        return result
     except BaseException:
         db.rollback()
         raise
