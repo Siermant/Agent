@@ -13,6 +13,7 @@ import threading
 from .ledger import Ledger
 from .equity_panel import summary as equity_summary, render_equities
 from .global_panel import summary as global_summary, render_global
+from .dividend_panel import summary as dividend_summary, render_dividends
 from .presentation import request_path, equity_chart
 from .service_guard import service_lock
 from .preflight import resources
@@ -139,7 +140,7 @@ a{color:#9ed7ff} .status{font-weight:600}
 <section><h2>Rynek kryptowalut — EUR</h2><p class="status">""" + escape(health) + """</p>
 <p>Źródło OKX EEA | ostatnia kontrola: """ + escape(str(market["checked"] or "—")) + """ UTC</p>
 <div class="scroll"><table><thead><tr><th>Instrument</th><th>Bid</th><th>Ask</th><th>Ostatnia cena</th><th>Czas UTC</th><th>Stan</th></tr></thead><tbody>""" + quotes + """</tbody></table></div></section>
-""" + render_equities(state.get("equity_research", {})) + render_global(state.get("global_paper", {})) + """
+""" + render_equities(state.get("equity_research", {})) + render_global(state.get("global_paper", {})) + render_dividends(state.get("dividends", {})) + """
 <section><h2>15 portfeli bazowych — PLN</h2><p>A: zachowawczy · B: zrównoważony · C: aktywny · D: adaptacyjny · E: benchmark. Portfele Global w osobnym eksperymencie powyżej; w tej tabeli aktywne jest tylko krypto, IKE nieaktywne. Kurs PLN jest referencyjny; wyceny mają znaczniki czasu.</p>
 <div class="scroll"><table><thead><tr><th>Portfel</th><th>Kapitał startowy</th><th>Gotówka</th><th>Ostatnia wycena</th><th>Czas UTC</th><th>Transakcje</th></tr></thead><tbody>""" + portfolios + """</tbody></table></div></section>
 <section><h2>Porównanie wariantów — krypto</h2><p>Zwrot od startu, bieżące obsunięcie od szczytu i prowizje. Ostatnie wyceny mogą być nieaktualne. Benchmark ma inną ekspozycję, brak podatków.</p>
@@ -171,6 +172,7 @@ def handler(ledger, store, runtime=None):
                     if path in ("/", "/api/status"):
                         state["equity_research"] = equity_summary(os.getenv("GTA_EQUITY_REPORT_DIR"))
                         state["global_paper"] = global_summary(os.getenv("GTA_GLOBAL_REPORT_DIR"))
+                        state["dividends"] = dividend_summary(os.getenv("GTA_DIVIDEND_REPORT_DIR"))
                     if path == "/":
                         body, kind = render(state).encode("utf-8"), "text/html; charset=utf-8"
                     elif path == "/raport.zip":

@@ -9,6 +9,7 @@ from decimal import Decimal
 from pathlib import Path
 from .remote_diag import GitHubSink
 from .equity_data import moment
+from .alpaca_data import NY
 
 ACCOUNTS={p+':global' for p in 'ABCDE'}
 FIELDS=('pending_gross_usd','due_unreconciled_gross_usd','frozen_gross_usd')
@@ -67,7 +68,20 @@ def summarize(directory,now):
         conflicts=sum(e['state']=='review_required' for e in events)
         if r['registered_entitlements']!=len(events) or r['review_required']!=conflicts:
             raise ValueError('Counts mismatch')
+        today=now.astimezone(NY).date()
+        for e in events:
+            if e['state']=='review_required':
+                e['settlement_state']='review_required'
+            elif today<date.fromisoformat(e['payable_date']):
+                if e['state']!= 'issuer_verified_pending_payment':raise ValueError('Premature due state')
+                e['settlement_state']='waiting_payable_date'
+            elif e['state']=='issuer_verified_pending_payment':
+                e['settlement_state']='refresh_register_required'
+            else:
+                e['settlement_state']='awaiting_payment_evidence'
         return dict(base,state='entitlement_register',checked_utc=checked.isoformat(),audit_checked_utc=audit.isoformat(),
+                    settlement_schema=1,simulation_date=today.isoformat(),cash_posting_allowed=False,
+                    tax_return_ready=False,rebalance_unlock_allowed=False,
                     registered_entitlements=len(events),review_required=conflicts,
                     accounts={a:{k:str(v) for k,v in t.items()} for a,t in sorted(totals.items())},events=events)
     except (OSError,ValueError,TypeError,KeyError,ArithmeticError,AttributeError):

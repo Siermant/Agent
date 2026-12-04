@@ -1,0 +1,11 @@
+services:
+  agent:
+    environment:
+      GTA_DIVIDEND_REPORT_DIR: /dividend-report
+    volumes:
+      - type: bind
+        source: /var/cache/gta-dividend-export
+        target: /dividend-report
+        read_only: true
+        bind:
+          create_host_path: false
