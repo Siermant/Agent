@@ -6,7 +6,7 @@ After=network-online.target
 [Service]
 Type=oneshot
 DynamicUser=yes
-WorkingDirectory=/opt/gta-global-mark
+WorkingDirectory=/opt/gta-global-sqlite-v2
 StateDirectory=gta-global-paper
 StateDirectoryMode=0700
 CacheDirectory=gta-global-export
