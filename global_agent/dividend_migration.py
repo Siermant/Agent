@@ -30,7 +30,11 @@ def fingerprint(db):
         result[table]={"rows":len(rows),"sha256":hashlib.sha256(body).hexdigest()}
     return result
 
-def reconcile(db):
+def reconcile(db, *, modeled_credits=None):
+    modeled_credits = {} if modeled_credits is None else modeled_credits
+    if not set(modeled_credits)<=set(ACCOUNTS[:-1]):
+        raise ValueError('Invalid modeled credit accounts')
+    modeled_credits = {a:number(v) for a,v in modeled_credits.items()}
     if db.execute("PRAGMA quick_check").fetchall()!=[("ok",)] or db.execute("PRAGMA foreign_key_check").fetchone() is not None:
         raise ValueError("Database integrity failed")
     rr=db.execute("SELECT id,payload FROM initial_receipt").fetchall()
@@ -86,13 +90,23 @@ def reconcile(db):
                 raise ValueError("Non-Global account changed")
             continue
         r=expected[a]
-        if (number(r["initial_pln"])!=CAPITAL or balance!=cash[a] or balance!=number(r["cash_pln"])
+        if (number(r["initial_pln"])!=CAPITAL or balance!=cash[a]+modeled_credits.get(a,D(0)) or cash[a]!=number(r["cash_pln"])
                 or actual[a]!=positions[a]
                 or actual[a]!={k:number(v) for k,v in r["positions"].items()}
                 or r["fills"]!=len(positions[a])):
             raise ValueError("Opening balance replay mismatch")
     return {"accounts":5,"fills":len(fills),"positions":sum(map(len,positions.values())),
             "opened_utc":opened.isoformat()}
+
+def create_cash_schema(db):
+    db.execute("""CREATE TABLE dividend_cash_events(
+        settlement_id TEXT PRIMARY KEY NOT NULL,
+        account TEXT NOT NULL REFERENCES accounts(id),
+        recorded_at TEXT NOT NULL,
+        payload TEXT NOT NULL,
+        payload_sha256 TEXT NOT NULL CHECK(length(payload_sha256)=64))""")
+    db.execute("CREATE TRIGGER dividend_cash_events_no_update BEFORE UPDATE ON dividend_cash_events BEGIN SELECT RAISE(ABORT,'Append only'); END")
+    db.execute("CREATE TRIGGER dividend_cash_events_no_delete BEFORE DELETE ON dividend_cash_events BEGIN SELECT RAISE(ABORT,'Append only'); END")
 
 def rehearse(source):
     # Source is a standalone owner snapshot, never the active WAL database.
@@ -109,14 +123,7 @@ def rehearse(source):
                 raise ValueError("Unexpected pre-migration schema")
             db.execute("BEGIN IMMEDIATE")
             try:
-                db.execute("""CREATE TABLE dividend_cash_events(
-                    settlement_id TEXT PRIMARY KEY NOT NULL,
-                    account TEXT NOT NULL REFERENCES accounts(id),
-                    recorded_at TEXT NOT NULL,
-                    payload TEXT NOT NULL,
-                    payload_sha256 TEXT NOT NULL CHECK(length(payload_sha256)=64))""")
-                db.execute("CREATE TRIGGER dividend_cash_events_no_update BEFORE UPDATE ON dividend_cash_events BEGIN SELECT RAISE(ABORT,'Append only'); END")
-                db.execute("CREATE TRIGGER dividend_cash_events_no_delete BEFORE DELETE ON dividend_cash_events BEGIN SELECT RAISE(ABORT,'Append only'); END")
+                create_cash_schema(db)
                 if fingerprint(db)!=hashes or reconcile(db)!=before:
                     raise ValueError("Original data changed")
                 db.commit()
