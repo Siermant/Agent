@@ -6,7 +6,7 @@ from contextlib import closing
 from decimal import Decimal as D
 from pathlib import Path
 from .dividend_migration import FLAGS,TABLES,reconcile,fingerprint,create_cash_schema
-from .dividend_multiday import cycle_in_transaction,historical
+from .dividend_multiday import cycle_in_transaction,prepare_cycle,historical
 from .dividend_settlement import plan
 from .dividend_workflow import SCENARIO
 from .global_paper_initial import ACCOUNTS,CAPITAL,IDS
@@ -66,11 +66,10 @@ def risk_mark_in_transaction(db,report,at,baseline):
 def atomic_cycle(db,report,at,baseline,*,request=get_json):
     if db.in_transaction or db.row_factory is not None:
         raise ValueError("Expected standalone tuple-row connection")
+    prepared=prepare_cycle(db,report,at,request=request)
     db.execute("BEGIN IMMEDIATE")
     try:
-        original=fingerprint(db)
-        noncash=db.execute("SELECT id,initial,peak,day,day_equity,week,week_equity FROM accounts ORDER BY id").fetchall()
-        cash=cycle_in_transaction(db,report,at,original,noncash,request=request)
+        cash=cycle_in_transaction(db,report,at,prepared)
         rows=risk_mark_in_transaction(db,report,at,baseline)
         db.commit()
         return cash,rows

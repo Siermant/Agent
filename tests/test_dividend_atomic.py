@@ -83,3 +83,44 @@ class DividendAtomicTests(unittest.TestCase):
             self.run_cycle()
         self.assertEqual(fingerprint(self.db),before)
         self.assertEqual(self.db.execute("SELECT count(*) FROM dividend_cash_events").fetchone()[0],4)
+
+    def test_fx_without_writer_lock(self):
+        def fetch(url):
+            self.assertFalse(self.db.in_transaction)
+            with closing(sqlite3.connect(self.root/"global-paper.db",timeout=0,isolation_level=None)) as other:
+                other.execute("BEGIN IMMEDIATE")
+                other.rollback()
+            return self.fx(url)
+        cash,rows=atomic_cycle(self.db,self.report,self.at,self.baseline,request=fetch)
+        self.assertEqual(cash["new_cash_events"],4)
+
+    def test_concurrent_change_requires_fresh_preflight(self):
+        def fetch(url):
+            with closing(sqlite3.connect(self.root/"global-paper.db",timeout=0,isolation_level=None)) as other:
+                other.execute("UPDATE accounts SET cash='1' WHERE id='A:global'")
+            return self.fx(url)
+        with self.assertRaisesRegex(ValueError,"State changed"):
+            atomic_cycle(self.db,self.report,self.at,self.baseline,request=fetch)
+        self.assertEqual(self.db.execute("SELECT count(*) FROM dividend_cash_events").fetchone()[0],0)
+        self.assertEqual(self.db.execute("SELECT cash FROM accounts WHERE id='A:global'").fetchone()[0],"1")
+        self.assertEqual(fingerprint(self.db)["snapshots"],self.before["snapshots"])
+        self.assertFalse(self.db.in_transaction)
+
+    def test_network_failure_leaves_candidate_unchanged(self):
+        def fetch(url):
+            self.assertFalse(self.db.in_transaction)
+            raise TimeoutError("fixture")
+        with self.assertRaises(TimeoutError):
+            atomic_cycle(self.db,self.report,self.at,self.baseline,request=fetch)
+        self.assertEqual(fingerprint(self.db),self.before)
+        self.assertEqual(self.db.execute("SELECT count(*) FROM dividend_cash_events").fetchone()[0],0)
+        self.assertFalse(self.db.in_transaction)
+
+    def test_report_changed_during_fetch_rejected(self):
+        def fetch(url):
+            self.report["review_required"]=99
+            return self.fx(url)
+        with self.assertRaisesRegex(ValueError,"State changed"):
+            atomic_cycle(self.db,self.report,self.at,self.baseline,request=fetch)
+        self.assertEqual(fingerprint(self.db),self.before)
+        self.assertEqual(self.db.execute("SELECT count(*) FROM dividend_cash_events").fetchone()[0],0)

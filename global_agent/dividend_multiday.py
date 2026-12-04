@@ -62,9 +62,7 @@ def historical(db, qualified, now):
         seen.add(ident)
     return credits,seen
 
-def cycle_in_transaction(db,report,now,original,noncash,*,request=get_json):
-    if not db.in_transaction:
-        raise ValueError('Caller must own the write transaction')
+def validate_cycle(db,report,now,original,noncash):
     qualified=plan(report,now)
     states={r["state"] for r in qualified["events"]}
     if states & {"frozen_review","refresh_register_after_payable_date"}:
@@ -78,12 +76,48 @@ def cycle_in_transaction(db,report,now,original,noncash,*,request=get_json):
         raise ValueError("Future snapshot in candidate")
     due={r["settlement_id"] for r in qualified["events"] if r["state"]==READY}
     missing=due-seen
+
+    return qualified,due,missing
+
+def state_token(db):
+    return (fingerprint(db),db.execute("SELECT * FROM dividend_cash_events ORDER BY settlement_id").fetchall(),
+            db.execute("SELECT type,name,sql FROM sqlite_master ORDER BY type,name").fetchall())
+
+def prepare_cycle(db,report,now,original=None,noncash=None,*,request=get_json):
+    """Read a consistent preflight snapshot, then release all locks before FX."""
+    if db.in_transaction or db.row_factory is not None:
+        raise ValueError("Expected standalone tuple-row connection")
+    report_copy=json.loads(canonical(report))
+    db.execute("BEGIN")
+    try:
+        token=state_token(db)
+        original=token[0] if original is None else original
+        if noncash is None:
+            noncash=db.execute("SELECT id,initial,peak,day,day_equity,week,week_equity FROM accounts ORDER BY id").fetchall()
+        _,due,missing=validate_cycle(db,report_copy,now,original,noncash)
+        db.commit()
+    except BaseException:
+        db.rollback()
+        raise
     fx=None
+    batch={}
     if missing:
         fx=reference(now,request=request,clock=lambda:now)
-        batch=modeled_batch(report,now,{k:fx[k] for k in ("fx_date","fx_available_at","pln_per_usd")})
+        batch=modeled_batch(report_copy,now,{k:fx[k] for k in ("fx_date","fx_available_at","pln_per_usd")})
         if set(batch)!=due:
             raise ValueError("Incomplete modeled batch")
+    return token,report_copy,original,noncash,fx,batch
+
+def cycle_in_transaction(db,report,now,prepared):
+    if not db.in_transaction:
+        raise ValueError("Caller must own the write transaction")
+    token,report_copy,original,noncash,fx,batch=prepared
+    if state_token(db)!=token or canonical(report)!=canonical(report_copy):
+        raise ValueError("State changed during FX preparation; retry with fresh inputs")
+    qualified,due,missing=validate_cycle(db,report_copy,now,original,noncash)
+    if bool(missing)!=(fx is not None) or (missing and set(batch)!=due):
+        raise ValueError("Prepared batch does not match current state")
+    if missing:
         for ident in sorted(missing):
             event=batch[ident]
             a=event["credit"]["account"]
@@ -104,9 +138,10 @@ def cycle_in_transaction(db,report,now,original,noncash,*,request=get_json):
                 fx_requested=fx is not None,fx=fx)
 
 def cycle(db,report,now,original,noncash,*,request=get_json):
+    prepared=prepare_cycle(db,report,now,original,noncash,request=request)
     db.execute("BEGIN IMMEDIATE")
     try:
-        result=cycle_in_transaction(db,report,now,original,noncash,request=request)
+        result=cycle_in_transaction(db,report,now,prepared)
         db.commit()
         return result
     except BaseException:
