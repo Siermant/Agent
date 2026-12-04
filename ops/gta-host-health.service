@@ -3,11 +3,12 @@ Description=GTA read-only host health report
 
 [Service]
 Type=oneshot
-DynamicUser=yes
+User=gta-health-reader
+Group=gta-health-reader
 WorkingDirectory=/opt/gta-host-health-v2
-StateDirectory=gta-host-health
+StateDirectory=gta-host-health-v3
 StateDirectoryMode=0700
-ExecStart=/usr/bin/python3 -B -s -m global_agent.host_health --output /var/lib/gta-host-health/health.json
+ExecStart=/usr/bin/python3 -B -s -m global_agent.host_health --output /var/lib/gta-host-health-v3/health.json
 UMask=0077
 NoNewPrivileges=yes
 ProtectSystem=strict
