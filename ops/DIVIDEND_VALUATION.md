@@ -1,0 +1,4 @@
+# Dividend valuation comparison (test only)
+Compare a fresh validated price-only panel mark with previously recorded simulated credits in a dedicated sandbox. The register must be valid at the mark timestamp. The report retains price-only cash, fill count and risk flag; the modeled equity, P/L and return are separate. Do not mix this output with actual Global performance. A future recorded credit is excluded; frozen or inconsistent credits block the comparison. No live database, panel deployment, scheduled service, risk recomputation, cash availability or order permissions. Initial-only holdings are required. No historical drawdown or total-return series is inferred. Example 36 PLN is synthetic, not an actual dividend payment.
+
+Run: python3 -B -m unittest discover -s tests -p 'test_dividend_valuation.py' -v
