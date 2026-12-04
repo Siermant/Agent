@@ -15,7 +15,7 @@ from global_agent.global_preview import preview
 from global_agent.global_paper_initial import validate
 from global_agent.rebalance_preview import (FLAGS,COOLDOWN,read_state,read_audit,
     event_blocks,required_symbols,propose)
-from ops.snapshot_dividend_inputs import SOURCES,copy_one
+from ops.snapshot_dividend_inputs import SOURCES,copy_inputs
 
 def export(root,payload):
     root=Path(root).resolve(strict=True)
@@ -34,7 +34,7 @@ def job(key,secret,*,sources=SOURCES,clock=lambda:datetime.now(timezone.utc),
         audit_scan=None,plan_scan=None,quote_scan=None):
     with tempfile.TemporaryDirectory(prefix='gta-rebalance-inputs-') as tmp:
         tmp=Path(tmp)
-        for src in sources:copy_one(src,tmp/src.name)
+        copy_inputs(sources,tmp)
         receipt,h=read_state(tmp/'global-paper.db')
         if (receipt.get('one_time_initial_only') is not True or receipt.get('simulated') is not True
             or receipt.get('rebalance_enabled') is not False):
