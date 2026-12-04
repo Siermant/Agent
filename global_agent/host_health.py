@@ -89,7 +89,7 @@ def collect(query=show, now=None):
             "jobs": rows,
             "note": "Systemd execution health only; not market data freshness or valuation validity."}
 
-def save(report, path):
+def save(report, path, group_readable=False):
     path = Path(path)
     name = None
     try:
@@ -98,6 +98,8 @@ def save(report, path):
             json.dump(report, f, indent=2, allow_nan=False)
             f.write("\n")
             f.flush()
+            if group_readable:
+                os.fchmod(f.fileno(), 0o640)
             os.fsync(f.fileno())
         os.replace(name, path)
     finally:
@@ -107,10 +109,11 @@ def save(report, path):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path)
+    parser.add_argument("--group-readable", action="store_true")
     args = parser.parse_args()
     report = collect()
     if args.output is not None:
-        save(report, args.output)
+        save(report, args.output, args.group_readable)
         print(json.dumps({"state": report["state"], "checked_utc": report["checked_utc"],
                           "issues": [{"job": r["job"], "state": r["state"]} for r in report["jobs"]
                                      if r["state"] not in ("ok", "running")]}))

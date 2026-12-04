@@ -1,0 +1,26 @@
+[Unit]
+Description=Publish GTA host health allowlist to private diagnostics
+Wants=network-online.target
+After=network-online.target gta-host-health.service
+
+[Service]
+Type=oneshot
+DynamicUser=yes
+SupplementaryGroups=gta-health-reader
+WorkingDirectory=/opt/gta-host-health-v4
+LoadCredential=github-token:/etc/gta-secrets/github-token
+ExecStart=/usr/bin/python3 -B -s -m global_agent.host_health_remote
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+CapabilityBoundingSet=
+MemoryMax=128M
+CPUQuota=50%
+TimeoutStartSec=90s

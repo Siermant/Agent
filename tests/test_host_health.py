@@ -65,3 +65,9 @@ class HostHealthTests(unittest.TestCase):
             self.assertEqual(json.loads(path.read_text()), {"state":"failed"})
             self.assertEqual(path.stat().st_mode & 0o777, 0o600)
             self.assertEqual(list(Path(tmp).iterdir()), [path])
+
+    def test_group_readable_report(self):
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "health.json"
+            save({"state":"ok"}, path, group_readable=True)
+            self.assertEqual(path.stat().st_mode & 0o777, 0o640)
