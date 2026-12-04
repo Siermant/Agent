@@ -1,5 +1,5 @@
 """Scheduled private snapshots, dividend register review, and atomic local report.
-Source ledgers are opened with SQLite mode=ro; no trading or cash posting.
+Scheduled readers use standalone owner-published copies; no trading or cash posting.
 """
 import json
 import os
@@ -16,7 +16,7 @@ from global_agent.rebalance_preview import read_audit
 from global_agent.dividend_verified import verified
 from global_agent.dividend_register import FLAGS,record
 from global_agent.equity_data import moment
-from ops.snapshot_dividend_inputs import SOURCES,copy_one
+from ops.snapshot_dividend_inputs import SOURCES,copy_inputs
 
 MAX_REPORT=256*1024
 
@@ -44,7 +44,7 @@ def job(root,request,*,sources=SOURCES,clock=lambda:datetime.now(timezone.utc)):
         raise ValueError('Existing register required; never recreate a missing register')
     with tempfile.TemporaryDirectory(prefix='gta-dividend-inputs-') as tmp:
         tmp=Path(tmp)
-        for src in sources:copy_one(src,tmp/src.name)
+        copy_inputs(sources,tmp)
         ledger=tmp/'global-paper.db'
         audit_path=tmp/'corporate-audit.db'
         receipt=read_existing(ledger)
