@@ -1,0 +1,30 @@
+[Unit]
+Description=GTA audit standalone SQLite owner snapshot
+After=gta-corporate-audit.service
+Before=gta-dividend-register.service gta-rebalance-preview.service
+
+[Service]
+Type=oneshot
+DynamicUser=yes
+User=gta-corporate-audit
+WorkingDirectory=/opt/gta-global-sqlite-v2
+StateDirectory=gta-corporate-audit
+StateDirectoryMode=0700
+CacheDirectory=gta-audit-input
+CacheDirectoryMode=0700
+ExecStart=/usr/bin/python3 -B -s -m ops.owner_snapshot audit
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+PrivateNetwork=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX
+CapabilityBoundingSet=
+MemoryMax=128M
+CPUQuota=50%
+TimeoutStartSec=45s
