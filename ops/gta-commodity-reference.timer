@@ -1,0 +1,11 @@
+[Unit]
+Description=Daily completed-session commodity reference refresh
+
+[Timer]
+OnCalendar=*-*-* 07:30:00 Europe/Warsaw
+Persistent=true
+AccuracySec=30s
+Unit=gta-commodity-reference.service
+
+[Install]
+WantedBy=timers.target
