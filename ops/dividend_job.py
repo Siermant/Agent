@@ -8,6 +8,7 @@ from pathlib import Path
 from datetime import datetime,timezone,timedelta
 from global_agent.alpaca_data import NY
 from global_agent.equity_job import credentials
+from global_agent.equity_quotes import SYMBOLS
 from global_agent.corporate_actions import scan,client
 from global_agent.global_paper_initial import read_existing,IDS
 from global_agent.global_paper_mark import read_holdings
@@ -59,7 +60,7 @@ def job(root,request,*,sources=SOURCES,clock=lambda:datetime.now(timezone.utc),c
         if not timedelta(0)<=now-moment(audit['checked_utc'])<=timedelta(hours=3):
             raise ValueError('Recent corporate audit required (3h)')
         today=now.astimezone(NY).date()
-        report=scan(request,selected,today-timedelta(days=60),today+timedelta(days=30))
+        report=scan(request,SYMBOLS,today-timedelta(days=60),today+timedelta(days=30))
         now=clock()
         if now.astimezone(NY).date()!=today:
             raise ValueError('Date changed during scan')
