@@ -21,8 +21,15 @@ def declaration(ident,symbol,rate,ex,record,pay):
         ex_date=ex,record_date=record,payable_date=pay,process_date=pay)
 
 def feed(*rows):
-    return scan(lambda _:payload({'cash_dividends':list(rows)}),SYMBOLS,
-                date(2026,8,1),date(2027,1,10))
+    # The real provider applies process-date filters to each <=60-day chunk.
+    # Mirror that contract so a fixture row is not returned on every page.
+    def get(params):
+        start=date.fromisoformat(params["start"])
+        end=date.fromisoformat(params["end"])
+        selected=[r for r in rows
+                  if start<=date.fromisoformat(r["process_date"])<=end]
+        return payload({"cash_dividends":selected})
+    return scan(get,SYMBOLS,date(2026,8,1),date(2027,1,10))
 
 def opening_multi(root):
     p=plan()
