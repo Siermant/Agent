@@ -115,7 +115,7 @@ class MultiIssuerDividendTests(unittest.TestCase):
         audit=read_audit(self.root/"corporate-audit.db",NOW_REVIEW)
         self.assertEqual(len(audit["unresolved"]),2)
         result=verified(self.receipt,current,audit,NOW_REVIEW)
-        self.assertEqual(result["accounts"]["B:global"]["verified_gross_usd"],"8.08")
+        self.assertEqual(D(result["accounts"]["B:global"]["verified_gross_usd"]),D("8.08"))
         self.assertTrue(all(r["verification_state"]=="issuer_verified_pending_payment"
                             for r in result["events"]))
 
@@ -132,7 +132,7 @@ class MultiIssuerDividendTests(unittest.TestCase):
         rows[2]=declaration("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","PEP","1.48",
                             "2026-12-04","2026-12-04","2027-01-06")
         result,_=self.verify(feed(*rows))
-        self.assertEqual(result["accounts"]["B:global"]["verified_gross_usd"],"3.64")
+        self.assertEqual(D(result["accounts"]["B:global"]["verified_gross_usd"]),D("3.64"))
         pep=[r for r in result["events"] if r["ticker"]=="PEP"]
         self.assertTrue(all(r["verification_state"]=="issuer_evidence_missing" for r in pep))
 
