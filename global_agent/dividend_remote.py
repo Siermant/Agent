@@ -87,6 +87,86 @@ def summarize(directory,now):
     except (OSError,ValueError,TypeError,KeyError,ArithmeticError,AttributeError):
         return dict(base,state='unavailable')
 
+
+CANDIDATE_FLAGS={'research_only':True,'real_trading':False,'accounting_enabled':False,
+       'cash_posting_allowed':False,'payment_confirmed':False,
+       'rebalance_unlock_allowed':False,'coverage_guaranteed':False,
+       'issuer_verification_automatic':False}
+CANDIDATE_STATES={'issuer_verified_pending_payment','issuer_verified_payment_date_reached_unreconciled',
+                  'issuer_verified_forecast','issuer_evidence_required','review_required'}
+
+def summarize_candidates(directory,now):
+    base=dict(CANDIDATE_FLAGS,generated_utc=now.isoformat())
+    try:
+        p=Path(directory)/'dividend-candidates.json'
+        with p.open('rb') as f:raw=f.read(524289)
+        if len(raw)>524288:raise ValueError('Oversized candidate report')
+        r=json.loads(raw)
+        if any(type(r.get(k)) is not type(v) or r[k]!=v for k,v in CANDIDATE_FLAGS.items()):
+            raise ValueError('Unexpected candidate safety flags')
+        checked=moment(r['checked_utc']);audit=moment(r['audit_checked_utc'])
+        if not timedelta(0)<=now-checked<=timedelta(hours=36):
+            return dict(base,state='stale',checked_utc=checked.isoformat())
+        if not timedelta(0)<=checked-audit<=timedelta(hours=3):
+            raise ValueError('Invalid candidate audit age')
+        if r.get('state')=='failed':
+            return dict(base,state='failed',checked_utc=checked.isoformat())
+        if r.get('state')!='candidate_review' or r.get('schema')!=1:
+            raise ValueError('Unexpected candidate report')
+        if r.get('source')!='alpaca_corporate_actions' or r.get('held_symbols')!=sorted(set(r['held_symbols'])):
+            raise ValueError('Invalid candidate source or symbols')
+        if not isinstance(r['events'],list) or len(r['events'])>500:
+            raise ValueError('Invalid candidate list')
+        events=[];seen=set();unique=set()
+        for e in r['events']:
+            a=e['account'];ticker=e['ticker'];state=e['verification_state']
+            if a not in ACCOUNTS or a=='E:global' or not re.fullmatch('[A-Z][A-Z0-9.]{0,9}',ticker):
+                raise ValueError('Invalid candidate identity')
+            key=e['candidate_key']
+            if not re.fullmatch('[a-f0-9]{64}',key) or (a,ticker,key) in seen:
+                raise ValueError('Duplicate or invalid candidate key')
+            seen.add((a,ticker,key));unique.add(key)
+            q=money(e['quantity'])
+            if q<=0 or q!=q.to_integral_value():raise ValueError('Invalid candidate quantity')
+            dates={k:e.get(k) for k in ('ex_date','record_date','payable_date','process_date')}
+            parsed={k:date.fromisoformat(v) for k,v in dates.items() if v is not None}
+            if 'ex_date' in parsed and 'payable_date' in parsed and parsed['payable_date']<parsed['ex_date']:
+                raise ValueError('Invalid candidate date order')
+            currency=e['currency_status']
+            if currency not in ('USD','missing','empty','other_or_invalid','not_applicable'):
+                raise ValueError('Invalid provider currency status')
+            reported=e.get('reported_rate')
+            if reported is not None and (money(reported)<=0 or money(reported)>10000):
+                raise ValueError('Invalid reported rate')
+            if state not in CANDIDATE_STATES:raise ValueError('Invalid candidate state')
+            reasons=e['reasons']
+            if not isinstance(reasons,list) or len(reasons)>12 or any(not isinstance(x,str) or not re.fullmatch('[a-z0-9_]{1,64}',x) for x in reasons):
+                raise ValueError('Invalid candidate reasons')
+            item=dict(account=a,ticker=ticker,candidate_key=key,quantity=str(q),
+                      ex_date=dates['ex_date'],record_date=dates['record_date'],
+                      payable_date=dates['payable_date'],process_date=dates['process_date'],
+                      currency_status=currency,reported_rate=str(reported) if reported is not None else None,
+                      verification_state=state,reasons=reasons)
+            if state in ('issuer_verified_pending_payment','issuer_verified_payment_date_reached_unreconciled'):
+                rate=money(e['issuer_verified_rate_usd']);gross=money(e['gross_usd'])
+                if rate<=0 or gross!=q*rate:raise ValueError('Invalid verified candidate amount')
+                item.update(issuer_verified_rate_usd=str(rate),gross_usd=str(gross))
+            elif e.get('gross_usd') is not None or e.get('issuer_verified_rate_usd') is not None:
+                raise ValueError('Unverified candidate carries a USD entitlement amount')
+            events.append(item)
+        counts={s:sum(e['verification_state']==s for e in events) for s in sorted(CANDIDATE_STATES)}
+        if (r['candidate_count']!=len(events) or r['unique_event_count']!=len(unique)
+            or r['counts']!=counts or r['issuer_evidence_required']!=counts['issuer_evidence_required']
+            or r['review_required']!=counts['review_required']):
+            raise ValueError('Candidate counts mismatch')
+        return dict(base,state='candidate_review',checked_utc=checked.isoformat(),
+                    audit_checked_utc=audit.isoformat(),candidate_count=len(events),
+                    unique_event_count=len(unique),counts=counts,
+                    issuer_evidence_required=counts['issuer_evidence_required'],
+                    review_required=counts['review_required'],events=events)
+    except (OSError,ValueError,TypeError,KeyError,ArithmeticError,AttributeError):
+        return dict(base,state='unavailable')
+
 def publish(directory,token_path,now=None,sink_factory=GitHubSink):
     # Reuse the existing private-target check, no extra privileges.
     from . import remote_diag
@@ -95,8 +175,17 @@ def publish(directory,token_path,now=None,sink_factory=GitHubSink):
     if not token:raise ValueError('Missing token')
     # Only this fixed file is added for this one-shot process.
     remote_diag.FILES['dividends']='dividends.json'
-    try:sink_factory(token).send('dividends',report)
-    finally:remote_diag.FILES.pop('dividends',None)
+    candidate_path=Path(directory)/'dividend-candidates.json'
+    try:
+        sink=sink_factory(token)
+        sink.send('dividends',report)
+        if candidate_path.is_file():
+            candidate_report=summarize_candidates(directory,now or datetime.now(timezone.utc))
+            remote_diag.FILES['dividend_candidates']='dividend-candidates.json'
+            sink.send('dividend_candidates',candidate_report)
+    finally:
+        remote_diag.FILES.pop('dividends',None)
+        remote_diag.FILES.pop('dividend_candidates',None)
     return report
 
 def main():
