@@ -104,7 +104,7 @@ def summarize_candidates(directory,now):
         r=json.loads(raw)
         if any(type(r.get(k)) is not type(v) or r[k]!=v for k,v in CANDIDATE_FLAGS.items()):
             raise ValueError('Unexpected candidate safety flags')
-        checked=moment(r['checked_utc']);audit=moment(r['audit_checked_utc'])
+        checked=moment(r['checked_utc'])
         if not timedelta(0)<=now-checked<=timedelta(hours=36):
             return dict(base,state='stale',checked_utc=checked.isoformat())
         if r.get('state')=='failed':
@@ -114,7 +114,9 @@ def summarize_candidates(directory,now):
             raise ValueError('Invalid candidate audit age')
         if r.get('state')!='candidate_review' or r.get('schema')!=1:
             raise ValueError('Unexpected candidate report')
-        if r.get('source')!='alpaca_corporate_actions' or r.get('held_symbols')!=sorted(set(r['held_symbols'])):
+        held=r.get('held_symbols')
+        if (r.get('source')!='alpaca_corporate_actions' or not isinstance(held,list)
+            or held!=sorted(set(held)) or any(not isinstance(s,str) or not re.fullmatch('[A-Z][A-Z0-9.]{0,9}',s) for s in held)):
             raise ValueError('Invalid candidate source or symbols')
         if not isinstance(r['events'],list) or len(r['events'])>500:
             raise ValueError('Invalid candidate list')

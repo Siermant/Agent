@@ -132,6 +132,8 @@ def discover(receipt, report, audit, now=None, verified_report=None):
         }
         candidates.append(item)
 
+    if len(candidates)>500:
+        raise ValueError("Dividend candidate review queue exceeds limit")
     candidates.sort(key=lambda e:(e["ticker"],e["ex_date"] or "",e["account"]))
     counts={s:sum(e["verification_state"]==s for e in candidates)
             for s in sorted(VERIFIED_STATES|REVIEW_STATES)}

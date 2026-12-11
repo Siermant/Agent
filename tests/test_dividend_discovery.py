@@ -51,13 +51,18 @@ class DividendDiscoveryTests(unittest.TestCase):
     def test_provider_event_id_change_keeps_same_candidate_key(self):
         first=self.run_discovery(list(current_rows()))
         key1={e["candidate_key"] for e in first["events"] if e["ticker"]=="WMT"}
-        self.tearDown()
-        self.setUp()
-        rows=list(current_rows())
-        rows[0]=declaration("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","WMT",
-                            "0.2475","2026-12-11","2026-12-11","2027-01-04")
-        second=self.run_discovery(rows)
-        key2={e["candidate_key"] for e in second["events"] if e["ticker"]=="WMT"}
+        with tempfile.TemporaryDirectory() as t:
+            root=Path(t)
+            receipt=opening_multi(root)
+            rows=list(current_rows())
+            rows[0]=declaration("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","WMT",
+                                "0.2475","2026-12-11","2026-12-11","2027-01-04")
+            report=feed(*rows)
+            record(root,report,NOW_REVIEW)
+            audit=read_audit(root/"corporate-audit.db",NOW_REVIEW)
+            verification=verified(receipt,report,audit,NOW_REVIEW)
+            second=discover(receipt,report,audit,NOW_REVIEW,verification)
+            key2={e["candidate_key"] for e in second["events"] if e["ticker"]=="WMT"}
         self.assertEqual(key1,key2)
 
     def test_overlapping_provider_events_are_separate_review_items(self):

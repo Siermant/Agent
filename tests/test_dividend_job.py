@@ -22,7 +22,9 @@ class DividendJobTests(unittest.TestCase):
             sources=(root/'global-paper.db',root/'corporate-audit.db')
             before=[p.read_bytes() for p in sources]
             now=AT+timedelta(minutes=15)
+            calls=[]
             def request(params):
+                calls.append(params)
                 # Respect provider process-date pagination/window.
                 return payload({'cash_dividends':[declaration()]} if params['start']<='2026-12-15'<=params['end'] else {})
             out=job(root,request,sources=sources,clock=lambda:now,candidate_directory=root)
@@ -34,6 +36,7 @@ class DividendJobTests(unittest.TestCase):
             self.assertEqual(candidates['candidate_count'],4)
             self.assertEqual(candidates['unique_event_count'],1)
             self.assertEqual(candidates['issuer_evidence_required'],0)
+            self.assertEqual({p['symbols'] for p in calls},{'KO'})
             self.assertEqual(before,[p.read_bytes() for p in sources])
             export(root,out)
             self.assertEqual(json.loads((root/'dividends.json').read_text()),out)
