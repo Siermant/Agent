@@ -42,14 +42,24 @@ def opening_multi(root):
                 "mic":mic,"ticker":ticker,"research_eligible":True,
                 "sector_assumed":"consumer_staples","iex_turnover_20_pln":"10000000"
             })
-    ids=[f"alpaca:{mic}:{ticker}" for ticker,mic in instruments]
+    # Mirror the actual opening quantities used by the current paper portfolios:
+    # WMT 4 shares in A-D, KO 5 shares in A-D, PEP 3 shares in B-C only.
+    notionals={"WMT":"1608.00","KO":"2243.51","PEP":"1205.50"}
     for row in p["plans"][:-1]:
-        row["allocations"]=[
-            dict(instrument_id=ident,sector="consumer_staples",
-                 notional_pln="2243.51",estimated_entry_cost_pln="4.49")
-            for ident in ids
+        account=row["account"]
+        tickers=["WMT","KO"]+(["PEP"] if account in ("B:global","C:global") else [])
+        allocations=[
+            dict(instrument_id=f"alpaca:{dict(instruments)[ticker]}:{ticker}",
+                 sector="consumer_staples",notional_pln=notionals[ticker],
+                 estimated_entry_cost_pln="4.49")
+            for ticker in tickers
         ]
-        row.update(cash_pln="43256",allocated_pln="6730.53",estimated_cost_pln="13.47")
+        allocated=sum((float(a["notional_pln"]) for a in allocations),0.0)
+        costs=4.49*len(allocations)
+        row["allocations"]=allocations
+        row.update(allocated_pln=f"{allocated:.2f}",
+                   estimated_cost_pln=f"{costs:.2f}",
+                   cash_pln=f"{50000-allocated-costs:.2f}")
     return open_initial(root,p,snapshot(),lambda:NOW)
 
 def current_rows():
@@ -75,11 +85,11 @@ class MultiIssuerDividendTests(unittest.TestCase):
         report=feed(*current_rows())
         result,_=self.verify(report)
         self.assertEqual(len(result["events"]),10)
-        self.assertEqual(result["accounts"]["A:global"]["verified_gross_usd"],"3.8875")
-        self.assertEqual(result["accounts"]["B:global"]["verified_gross_usd"],"11.2875")
+        self.assertEqual(result["accounts"]["A:global"]["verified_gross_usd"],"3.64")
+        self.assertEqual(result["accounts"]["B:global"]["verified_gross_usd"],"8.08")
         self.assertEqual(result["accounts"]["C:global"]["verified_gross_usd"],"11.2875")
         self.assertEqual(result["accounts"]["D:global"]["verified_gross_usd"],"3.8875")
-        self.assertEqual(sum(float(v["verified_gross_usd"]) for v in result["accounts"].values()),30.35)
+        self.assertEqual(sum(float(v["verified_gross_usd"]) for v in result["accounts"].values()),23.44)
         self.assertTrue(all(r["verification_state"]=="issuer_verified_pending_payment"
                             for r in result["events"]))
         self.assertFalse(result["payment_confirmed"])
