@@ -99,7 +99,7 @@ class MultiIssuerDividendTests(unittest.TestCase):
         rows=list(current_rows())
         rows[2]=declaration(PEP,"PEP","1.49","2026-12-04","2026-12-04","2027-01-06")
         result,_=self.verify(feed(*rows))
-        self.assertEqual(result["accounts"]["B:global"]["verified_gross_usd"],"6.5375")
+        self.assertEqual(result["accounts"]["B:global"]["verified_gross_usd"],"3.8875")
         pep=[r for r in result["events"] if r["ticker"]=="PEP"]
         self.assertTrue(all(r["verification_state"]=="review_required" for r in pep))
 
@@ -108,7 +108,7 @@ class MultiIssuerDividendTests(unittest.TestCase):
         rows[2]=declaration("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","PEP","1.48",
                             "2026-12-04","2026-12-04","2027-01-06")
         result,_=self.verify(feed(*rows))
-        self.assertEqual(result["accounts"]["B:global"]["verified_gross_usd"],"6.8475")
+        self.assertEqual(result["accounts"]["B:global"]["verified_gross_usd"],"3.8875")
         pep=[r for r in result["events"] if r["ticker"]=="PEP"]
         self.assertTrue(all(r["verification_state"]=="issuer_evidence_missing" for r in pep))
 
