@@ -28,6 +28,22 @@ EVIDENCE={
         'issuer_document_date':'2026-10-28',
         'issuer_document':'https://investors.coca-colacompany.com/filings-reports/all-sec-filings/content/0001628280-26-067844/ko-20261002.htm',
         'issuer_announcement':'https://www.coca-colacompany.com/media-center/coca-cola-declares-quarterly-dividend'
+    },
+    '1142920f-bf23-4709-8d99-bfaef32a83d4':{
+        'ticker':'WMT','currency':'USD','rate':'0.2475','ex_date':'2026-12-11',
+        'record_date':'2026-12-11','payable_date':'2027-01-04',
+        'process_date':'2027-01-04',
+        'issuer_document_date':'2026-11-30',
+        'issuer_document':'https://stock.walmart.com/sec-filings/all-sec-filings/content/0000104169-26-000174/wmt-20261031.htm',
+        'issuer_announcement':'https://corporate.walmart.com/news/2026/02/19/walmart-raises-annual-dividend-to-0-99-per-share-marking-53rd-consecutive-year-of-dividend-increases'
+    },
+    '4659b2eb-67c5-48de-9ec1-a26d68fd7f16':{
+        'ticker':'PEP','currency':'USD','rate':'1.48','ex_date':'2026-12-04',
+        'record_date':'2026-12-04','payable_date':'2027-01-06',
+        'process_date':'2027-01-06',
+        'issuer_document_date':'2026-11-18',
+        'issuer_document':'https://www.pepsico.com/en/newsroom/press-releases/2026/pepsico-declares-quarterly-dividend-1126',
+        'issuer_announcement':'https://www.pepsico.com/en/investors/dividend-information'
     }
 }
 
