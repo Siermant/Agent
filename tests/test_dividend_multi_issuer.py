@@ -85,10 +85,16 @@ class MultiIssuerDividendTests(unittest.TestCase):
         report=feed(*current_rows())
         result,_=self.verify(report)
         self.assertEqual(len(result["events"]),10)
+        quantities={(f["account"],f["instrument_id"].split(":")[-1]):f["quantity"]
+                    for f in self.receipt["fills"]}
+        expected={(a,"WMT"):"4" for a in "ABCD"}
+        expected.update({(a,"KO"):"5" for a in "ABCD"})
+        expected.update({(a,"PEP"):"3" for a in "BC"})
+        self.assertEqual(quantities,expected)
         self.assertEqual(result["accounts"]["A:global"]["verified_gross_usd"],"3.64")
         self.assertEqual(result["accounts"]["B:global"]["verified_gross_usd"],"8.08")
-        self.assertEqual(result["accounts"]["C:global"]["verified_gross_usd"],"11.2875")
-        self.assertEqual(result["accounts"]["D:global"]["verified_gross_usd"],"3.8875")
+        self.assertEqual(result["accounts"]["C:global"]["verified_gross_usd"],"8.08")
+        self.assertEqual(result["accounts"]["D:global"]["verified_gross_usd"],"3.64")
         self.assertEqual(sum(float(v["verified_gross_usd"]) for v in result["accounts"].values()),23.44)
         self.assertTrue(all(r["verification_state"]=="issuer_verified_pending_payment"
                             for r in result["events"]))
@@ -108,7 +114,7 @@ class MultiIssuerDividendTests(unittest.TestCase):
         audit=read_audit(self.root/"corporate-audit.db",NOW_REVIEW)
         self.assertEqual(len(audit["unresolved"]),2)
         result=verified(self.receipt,current,audit,NOW_REVIEW)
-        self.assertEqual(result["accounts"]["B:global"]["verified_gross_usd"],"11.2875")
+        self.assertEqual(result["accounts"]["B:global"]["verified_gross_usd"],"8.08")
         self.assertTrue(all(r["verification_state"]=="issuer_verified_pending_payment"
                             for r in result["events"]))
 
@@ -116,7 +122,7 @@ class MultiIssuerDividendTests(unittest.TestCase):
         rows=list(current_rows())
         rows[2]=declaration(PEP,"PEP","1.49","2026-12-04","2026-12-04","2027-01-06")
         result,_=self.verify(feed(*rows))
-        self.assertEqual(result["accounts"]["B:global"]["verified_gross_usd"],"3.8875")
+        self.assertEqual(result["accounts"]["B:global"]["verified_gross_usd"],"3.64")
         pep=[r for r in result["events"] if r["ticker"]=="PEP"]
         self.assertTrue(all(r["verification_state"]=="review_required" for r in pep))
 
