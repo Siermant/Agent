@@ -2,6 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from datetime import date,datetime,timedelta,timezone
+from decimal import Decimal as D
 from global_agent.dividend_verified import verified,EVIDENCE
 from global_agent.corporate_audit import record
 from global_agent.rebalance_preview import read_audit
@@ -87,15 +88,15 @@ class MultiIssuerDividendTests(unittest.TestCase):
         self.assertEqual(len(result["events"]),10)
         quantities={(f["account"],f["instrument_id"].split(":")[-1]):f["quantity"]
                     for f in self.receipt["fills"]}
-        expected={(a,"WMT"):"4" for a in "ABCD"}
-        expected.update({(a,"KO"):"5" for a in "ABCD"})
-        expected.update({(a,"PEP"):"3" for a in "BC"})
+        expected={(f"{a}:global","WMT"):"4" for a in "ABCD"}
+        expected.update({(f"{a}:global","KO"):"5" for a in "ABCD"})
+        expected.update({(f"{a}:global","PEP"):"3" for a in "BC"})
         self.assertEqual(quantities,expected)
-        self.assertEqual(result["accounts"]["A:global"]["verified_gross_usd"],"3.64")
-        self.assertEqual(result["accounts"]["B:global"]["verified_gross_usd"],"8.08")
-        self.assertEqual(result["accounts"]["C:global"]["verified_gross_usd"],"8.08")
-        self.assertEqual(result["accounts"]["D:global"]["verified_gross_usd"],"3.64")
-        self.assertEqual(sum(float(v["verified_gross_usd"]) for v in result["accounts"].values()),23.44)
+        self.assertEqual(D(result["accounts"]["A:global"]["verified_gross_usd"]),D("3.64"))
+        self.assertEqual(D(result["accounts"]["B:global"]["verified_gross_usd"]),D("8.08"))
+        self.assertEqual(D(result["accounts"]["C:global"]["verified_gross_usd"]),D("8.08"))
+        self.assertEqual(D(result["accounts"]["D:global"]["verified_gross_usd"]),D("3.64"))
+        self.assertEqual(sum((D(v["verified_gross_usd"]) for v in result["accounts"].values()),D("0")),D("23.44"))
         self.assertTrue(all(r["verification_state"]=="issuer_verified_pending_payment"
                             for r in result["events"]))
         self.assertFalse(result["payment_confirmed"])
@@ -122,7 +123,7 @@ class MultiIssuerDividendTests(unittest.TestCase):
         rows=list(current_rows())
         rows[2]=declaration(PEP,"PEP","1.49","2026-12-04","2026-12-04","2027-01-06")
         result,_=self.verify(feed(*rows))
-        self.assertEqual(result["accounts"]["B:global"]["verified_gross_usd"],"3.64")
+        self.assertEqual(D(result["accounts"]["B:global"]["verified_gross_usd"]),D("3.64"))
         pep=[r for r in result["events"] if r["ticker"]=="PEP"]
         self.assertTrue(all(r["verification_state"]=="review_required" for r in pep))
 
@@ -141,4 +142,4 @@ class MultiIssuerDividendTests(unittest.TestCase):
         result,_=self.verify(feed(*rows))
         wmt=[r for r in result["events"] if r["ticker"]=="WMT"]
         self.assertTrue(all(r["verification_state"]=="review_required" for r in wmt))
-        self.assertEqual(result["accounts"]["A:global"]["verified_gross_usd"],"2.65")
+        self.assertEqual(D(result["accounts"]["A:global"]["verified_gross_usd"]),D("2.65"))
