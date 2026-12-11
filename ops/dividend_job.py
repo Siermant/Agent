@@ -8,7 +8,6 @@ from pathlib import Path
 from datetime import datetime,timezone,timedelta
 from global_agent.alpaca_data import NY
 from global_agent.equity_job import credentials
-from global_agent.equity_quotes import SYMBOLS
 from global_agent.corporate_actions import scan,client
 from global_agent.global_paper_initial import read_existing,IDS
 from global_agent.global_paper_mark import read_holdings

@@ -4,6 +4,11 @@ import unittest
 from pathlib import Path
 from datetime import timedelta
 from global_agent.dividend_panel import summary,render_dividends
+from global_agent.dividend_discovery import discover
+from global_agent.dividend_verified import verified
+from global_agent.corporate_audit import record as audit_record
+from global_agent.rebalance_preview import read_audit
+from test_dividend_multi_issuer import opening_multi,feed as multi_feed,current_rows,NOW_REVIEW
 from global_agent.dividend_register import record as register
 from global_agent.dividend_verified import verified
 from global_agent.corporate_audit import record
@@ -63,6 +68,27 @@ class DividendPanelTests(unittest.TestCase):
         before=p.read_bytes()
         render_dividends(summary(self.root,AT))
         self.assertEqual(p.read_bytes(),before)
+
+    def test_unknown_issuer_event_appears_in_candidate_queue(self):
+        with tempfile.TemporaryDirectory() as t:
+            root=Path(t)
+            receipt=opening_multi(root)
+            rows=list(current_rows())
+            rows[0]=dict(rows[0],id="aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa")
+            report=multi_feed(*rows)
+            audit_record(root,report,NOW_REVIEW)
+            audit=read_audit(root/"corporate-audit.db",NOW_REVIEW)
+            verification=verified(receipt,report,audit,NOW_REVIEW)
+            register_result=register(root,verification)
+            candidates=discover(receipt,report,audit,NOW_REVIEW,verification)
+            export(root,register_result)
+            export(root,candidates,"dividend-candidates.json")
+            rendered=render_dividends(summary(root,NOW_REVIEW))
+            self.assertIn("Automatycznie wykryte zdarzenia dywidendowe",rendered)
+            self.assertIn("WMT",rendered)
+            self.assertIn("Wymaga dowodu emitenta",rendered)
+            self.assertNotIn("0.99 USD",rendered)
+
     def test_due_date_crossing_requires_refresh(self):
         from datetime import datetime,timezone
         at=datetime(2026,12,14,20,tzinfo=timezone.utc)

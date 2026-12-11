@@ -107,10 +107,11 @@ def summarize_candidates(directory,now):
         checked=moment(r['checked_utc']);audit=moment(r['audit_checked_utc'])
         if not timedelta(0)<=now-checked<=timedelta(hours=36):
             return dict(base,state='stale',checked_utc=checked.isoformat())
-        if not timedelta(0)<=checked-audit<=timedelta(hours=3):
-            raise ValueError('Invalid candidate audit age')
         if r.get('state')=='failed':
             return dict(base,state='failed',checked_utc=checked.isoformat())
+        audit=moment(r['audit_checked_utc'])
+        if not timedelta(0)<=checked-audit<=timedelta(hours=3):
+            raise ValueError('Invalid candidate audit age')
         if r.get('state')!='candidate_review' or r.get('schema')!=1:
             raise ValueError('Unexpected candidate report')
         if r.get('source')!='alpaca_corporate_actions' or r.get('held_symbols')!=sorted(set(r['held_symbols'])):
@@ -151,6 +152,11 @@ def summarize_candidates(directory,now):
                 rate=money(e['issuer_verified_rate_usd']);gross=money(e['gross_usd'])
                 if rate<=0 or gross!=q*rate:raise ValueError('Invalid verified candidate amount')
                 item.update(issuer_verified_rate_usd=str(rate),gross_usd=str(gross))
+            elif state=='issuer_verified_forecast':
+                rate=money(e['issuer_verified_rate_usd'])
+                if rate<=0 or e.get('gross_usd') is not None:
+                    raise ValueError('Invalid verified dividend forecast')
+                item['issuer_verified_rate_usd']=str(rate)
             elif e.get('gross_usd') is not None or e.get('issuer_verified_rate_usd') is not None:
                 raise ValueError('Unverified candidate carries a USD entitlement amount')
             events.append(item)

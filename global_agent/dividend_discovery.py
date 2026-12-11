@@ -30,8 +30,7 @@ def _key(ticker, dates, provider_id):
     return hashlib.sha256(raw).hexdigest()
 
 
-def _audit_conflict(event, audit):
-    ticker=event["symbols"][0]
+def _audit_conflict(event, audit, ticker):
     ident=event["id"]
     ex=event["dates"].get("ex_date")
     if audit.get("hashes",{}).get(ident)!=digest(event):
@@ -71,6 +70,8 @@ def discover(receipt, report, audit, now=None, verified_report=None):
             raise ValueError("Dividend candidate missing provider event")
         dates=event.get("dates",{})
         key=_key(ticker,dates,ident)
+        if row.get("state")=="overlapping_events_review_required":
+            key=hashlib.sha256((key+":"+ident).encode()).hexdigest()
         identity=(row["account"],ticker,key)
         if identity in seen:
             raise ValueError("Duplicate dividend candidate")
@@ -87,7 +88,7 @@ def discover(receipt, report, audit, now=None, verified_report=None):
         elif ticker in blocked:
             candidate_state="review_required"
             reasons.append("non_cash_corporate_action_blocks_quantity")
-        elif _audit_conflict(event,audit):
+        elif _audit_conflict(event,audit,ticker):
             candidate_state="review_required"
             reasons.append("corporate_action_revision_conflict")
         elif preview_state=="manual_review_required":
