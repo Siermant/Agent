@@ -1,14 +1,16 @@
 # Current checkpoint — 2026-12-16
 
-Baseline: f7b1cd8ac01e157056effe49f5a5c1547a041739. GitHub Actions run 48765430107: 386 tests passed. Dividend discovery candidate queue implemented on develop, production deployment not confirmed. Last observed VM report (Dec 11): 10 dividend entitlements, USD 23.44 gross, 16/16 systemd jobs healthy. Historical observation, not current status.
+Develop baseline `72a5c4aff340bbba8784156d9fbbec125b8eaf7e` passed 386/386 tests locally on Python 3.12. The previous checkpoint `f7b1cd8ac01e157056effe49f5a5c1547a041739` passed 386 tests in Actions run `48765430107` and included the dividend candidate queue. The last observed VM report (2026-12-11) recorded 10 dividend entitlements, USD 23.44 gross and 16/16 systemd jobs healthy. Current VM and deployment status are unverified.
 
-Decision: develop IKE + OKI; exclude IKZE. Preserve Global A–E and Crypto, existing IKE research, no real trading. Current priority: verify 2027 legal rules and build a pure, versioned tax/eligibility model before adding portfolios.
+## Issue #3, batch 1
+
+Implementation commit `4fcf0fc008cc01d8074e5b462c741d04d62dd6d7` on `codex/ike-oki-tax-foundation`. `global_agent/tax_rules.py` adds annual IKE limits, brokerage and holder-withdrawal qualifications, full-return and ordinary investment PIT estimates, and NBP FX conversion. `global_agent/oki_tax.py` adds evidence-based exemption classification and 2027 asset tax using per-account statutory annual averages. `global_agent/dividend_tax.py` shares the 19% rate with the new rules. `ops/INVESTMENT_TAX.md` records official publications and the input contracts. The 2027 IKE limit is PLN 30,099 and the 2027 OKI asset tax rate is 0.85%.
+
+Focused local validation passed 25/25 tests across `test_tax_rules.py`, `test_oki_tax.py` and `test_dividend_tax.py`. The full local `python -m unittest discover -s tests -v` passed 403/403 tests on Python 3.12. Batch 1 runs offline for research and preserves the Global A–E and Crypto implementations, the existing ledgers and IKE research. IKZE stays outside scope.
 
 ## Incremental backlog
-1. Inspect existing IKE research/cost and dividend tax modules; verify official OKI legislation, effective dates, rates, exemptions, asset classification, IKE limit and withdrawal rules. Record source URLs and dates. Implement pure Decimal-based rules and tests, unknowns fail closed.
-2. Add instrument eligibility registry and daily valuation/asset-tax model; test mixed assets, missing data and boundary cases.
-3. Compare IKE/OKI/ordinary account net outcomes, fees, withholding and liquidity; shared data, no production writes.
-4. Isolated paper portfolios, read-only panel and sanitized diagnostics. Preserve existing ledger schema unless a separate migration is qualified.
-5. Profile CPU/RAM/API usage, remove duplicated fetches, test outages and regression. Prepare pinned release and rollback for approval.
 
-Update this short checkpoint after each batch, not a full project recap. Codex task dispatch is not confirmed; issue is a handoff queue.
+2. Add the instrument evidence registry and compute OKI statutory averages from daily valuations and flows. Use the rules and source links in `ops/INVESTMENT_TAX.md`. Cover mixed groups, missing valuations, non-trading days, asset transfers and the art. 23(5) exception. Future years require annual source verification.
+3. Compare IKE, OKI and ordinary accounts using net outcomes, fees, withholding and liquidity. Then add capital allocation using shared market inputs.
+4. Add isolated paper portfolios, the read-only panel and sanitized diagnostics. Preserve the existing ledger schema unless a separate migration is qualified.
+5. Profile CPU, RAM and API use, remove duplicated fetches, test outages and run regression. Prepare a pinned release, backup and rollback for approval.
