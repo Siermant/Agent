@@ -46,7 +46,7 @@ class AssetFacts:
     policy_qualified_asset_share: Decimal | None = None
 
 
-def _oki_rules(year: int) -> OkiRules:
+def oki_rules_for(year: int) -> OkiRules:
     rules = rules_for(year).oki
     if rules is None:
         raise ValueError(f'No verified OKI rules for tax year {year}')
@@ -85,7 +85,7 @@ def _fund_bucket(facts: AssetFacts) -> Bucket:
 
 def classify_oki_asset(year: int, facts: AssetFacts) -> Bucket:
     """Use independently verified facts. Ticker, exchange and trading currency are insufficient."""
-    _oki_rules(year)
+    oki_rules_for(year)
     if facts.admitted_to_oki is False:
         return Bucket.INELIGIBLE
     if facts.admitted_to_oki is not True:
@@ -141,7 +141,7 @@ class AssetTax:
 
 def oki_asset_tax(year: int, averages_by_account: Mapping[str, AnnualAverages]) -> AssetTax:
     """Use art. 23 and 26 annual averages for all of one investor's OKIs."""
-    rules = _oki_rules(year)
+    rules = oki_rules_for(year)
     if not averages_by_account or any(not account for account in averages_by_account):
         raise ValueError('Expected statutory annual averages by account')
     savings = investment = no_exemption = ZERO

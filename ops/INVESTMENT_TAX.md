@@ -68,16 +68,75 @@ are intended for research and simulations.
   [Ordynacja podatkowa, art. 63](https://eli.gov.pl/eli/DU/2026/622/ogl),
   [OKI-ZR, effective 2027-01-01](https://eli.gov.pl/eli/DU/2026/1578/ogl).
 
-For the next batch, derive those statutory averages from complete end-of-day
-PLN values, including non-trading days, and divide by calendar days of account
-ownership in the tax year. The adjusted contribution component in art. 23(2)
-and (4) retains up to the amount of withdrawals on the same day. In a mixed
-account, allocate that component in proportion to each group's total daily
-valuations under art. 26(3). Implement the art. 23(5) fund exception and the
-asset-specific valuation, carry-forward, unsettled sale and transfer rules of
-art. 24 before producing averages from price series. Validate against the three
-groups in the OKI-IN institution report. Sources [OKI Act, art. 23, 24 and 26](https://eli.gov.pl/eli/DU/2026/1098/ogl),
-[OKI-IN, effective 2027-01-01](https://eli.gov.pl/eli/DU/2026/1569/ogl).
+### Daily valuation inputs
+
+- Build an `EligibilityRegistry` from `EligibilityEvidence` records. Use a stable
+  instrument identifier, or a specific account cash or receivable identifier,
+  and record the account form, effective dates, verification date, source links
+  and confirmed facts. `valid_until` is exclusive. A missing, expired or
+  unverified record requires review. The default lookup uses evidence verified
+  by the valuation date. `evidence_known_on` selects a fixed knowledge cutoff
+  when reconstructing valuations from evidence reviewed later.
+- Pass one `AccountHistory` per OKI held by the same investor to
+  `oki_tax_from_daily`. Supply the inclusive dates of ownership and one closing
+  `AccountDay` per owned calendar day in the tax year. For quoted securities
+  and fund units, provide a verified series and the dates when a valuation was
+  explicitly unavailable under art. 24(4). The engine carries the previous
+  unit valuation, including its FX basis. A missing required quote or FX rate
+  stops the calculation. Cash and receivables use closing amounts. Treasury
+  savings bonds use nominal value plus daily capital accrual. Eligible
+  subscription and discount securities use the documented prices and dates.
+- Give transferred units a separate `position_id` and supply `Transfer` with
+  the last source valuation date. The receiving account starts valuing the lot
+  the next calendar day. The two sides are validated inside the calculation
+  year. Record an ordinary internal transfer through holdings, excluding it
+  from external deposits and withdrawals. When sold units remain in a source
+  position feed and the proceeds are posted as a receivable, link the position
+  with `sale_receivable_id` so only the receivable contributes to value.
+- Supply settled contribution amounts by currency and verified withdrawal
+  totals in PLN. The adjusted contribution component retains up to the amount
+  withdrawn on the same day. The model allocates that component by annual
+  daily valuation sums in mixed accounts and divides by calendar days of
+  ownership. An eligible fund with a documented art. 23(5) restriction uses
+  `fund_exception_source`. The result includes daily values, adjusted deposits,
+  annual group averages and the investor-wide estimate. Reconcile against
+  OKI-IN when institutional figures are available. Sources [OKI Act, art. 2,
+  23, 24 and 26](https://eli.gov.pl/eli/DU/2026/1098/ogl),
+  [OKI-IN, effective 2027-01-01](https://eli.gov.pl/eli/DU/2026/1569/ogl).
+
+## mBank IKE eMakler paper scenario
+
+`MBANK_EMAKLER` applies the eMakler tariff effective 2026-03-20 and an offer
+snapshot verified 2026-12-16. The exact EUR Xetra listings for VWCE, EUNL, IS3N
+and EUNA appear in the official offer and qualify for 0% online commission in
+this snapshot. Listing availability is matched by ISIN, market and currency.
+To configure a different paper universe, supply verified `Listing` rows to
+`EmaklerProfile` with the applicable ETF commission treatment.
+[IKE offer](https://www.mbank.pl/indywidualny/inwestycje-i-oszczednosci/emerytura/ike-emakler/),
+[official list including the R1–R5 instruments](https://www.mdm.pl/bm/g/uOdhuGhZhU6oJPIdXBx5rA),
+[ETF exclusions](https://pdf.mbank.pl/mbankpl/of/gielda/rachunek_mbm/lista_instrumentow_etf.pdf).
+
+Standard online commission is 0.39% (minimum PLN 5) for domestic securities
+and charged domestic ETFs, 0.19% (minimum PLN 5) for domestic bonds, and 0.29%
+(minimum PLN 14) for foreign securities and charged foreign ETFs. The bank
+publishes a standard FX margin of 0.10% relative to mid-Reuters, and its IKE
+tariff charges PLN 0 for foreign custody. The research scenario uses prior
+NBP FX in place of execution-time mid-Reuters and separately models bid-ask
+spread and slippage. It estimates online trade costs and does not model
+optional account services or individual tariff agreements.
+[Tariff, sections 2–3 and 6–7](https://pdf.mbank.pl/mbankpl/of/gielda/emakler/taryfa_oplat_i_prowizji_biura_maklerskiego_mbanku_w_ramach_uslugi_emakler_obowiazujaca_od_20.03.2026r.pdf),
+[foreign markets and FX terms](https://www.mbank.pl/indywidualny/inwestycje-i-oszczednosci/gielda/rynki-zagraniczne/).
+
+Enable the scenario in the local historical IKE cost study with
+`--broker-profile mbank-emakler` or `run(..., broker_profile=MBANK_EMAKLER)`.
+The study applies the dated snapshot to the same historical data used by the
+base and stress models as a counterfactual. This does not establish historical
+availability or fees on individual dates. `PaperFunding` and the CLI options
+`--paper-cash-pln`, `--paper-direct-contributions-pln` and `--paper-tax-year`
+track starting cash separately from the IKE contribution limit and room.
+Optional contribution figures describe synthetic amounts already paid during
+the selected year. They do not generate simulated cash-flow events or change
+starting cash. The broker profile consumes no account data.
 
 ## Ordinary accounts, foreign tax and currency conversion
 
