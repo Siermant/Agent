@@ -2,6 +2,7 @@ import unittest
 from datetime import date,datetime,timedelta,timezone
 from decimal import Decimal as D
 from global_agent.ike_cost_study import simulate,run,charge,load_series,COSTS
+from global_agent.ike_emakler import MBANK_EMAKLER, PaperFunding
 from global_agent.ike_study import sessions,CAPITAL
 from global_agent.ucits_preflight import CATALOG
 
@@ -60,3 +61,25 @@ class IKECostStudyTests(unittest.TestCase):
             return data
         with self.assertRaisesRegex(ValueError,'corporate action'):
             load_series(request,self.fx,NOW)
+
+    def test_mbank_scenario_reuses_prices_and_compares_at_equal_cash(self):
+        calls = []
+
+        def request(path, params):
+            calls.append(path)
+            return self.request(path, params)
+
+        funding = PaperFunding(2027, D('32000'), D('1000'))
+        report = run(request, self.fx, NOW, modes=('hold',), broker_profile=MBANK_EMAKLER,
+                     funding=funding)
+        self.assertEqual(len(calls), 5)
+        self.assertEqual(len(report['results']), 30)
+        self.assertEqual({row['initial_pln'] for row in report['results']}, {'32000'})
+        self.assertEqual(report['paper_funding']['ike_contribution_room_pln'], '29099')
+        self.assertEqual(report['broker_trade_assumptions']['VWCE']['fx_rate_per_side'], '0.001')
+        self.assertFalse(report['real_trading'])
+        basket = {row['cost_model']: row for row in report['results']
+                  if (row['window'], row['basket']) == ('extended', 'R1')}
+        self.assertEqual(basket['mbank_emakler']['actual_fills'], 0)
+        self.assertLess(D(basket['mbank_emakler']['modeled_cost_pln']),
+                        D(basket['base']['modeled_cost_pln']))
