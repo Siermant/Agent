@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass
 from datetime import date
-from decimal import Decimal as D
+from decimal import Decimal as D, ROUND_UP
 from enum import StrEnum
 from typing import NamedTuple
 
@@ -16,6 +16,8 @@ TARIFF_URL = ('https://pdf.mbank.pl/mbankpl/of/gielda/emakler/'
               'obowiazujaca_od_20.03.2026r.pdf')
 ETF_EXCLUSIONS_URL = 'https://pdf.mbank.pl/mbankpl/of/gielda/rachunek_mbm/lista_instrumentow_etf.pdf'
 FX_URL = 'https://www.mbank.pl/indywidualny/inwestycje-i-oszczednosci/gielda/rynki-zagraniczne/'
+BROKER_RULES_URL = ('https://pdf.mbank.pl/mbankpl/of/gielda/emakler/'
+                    'regulamin_swiadczenia_uslug_maklerskich_w_ramach_uslugi_emakler.pdf')
 
 
 class SecurityType(StrEnum):
@@ -30,6 +32,31 @@ class TradeTerms(NamedTuple):
     fx_rate_per_side: D
     full_spread: D
     slippage_per_side: D
+
+
+@dataclass(frozen=True)
+class PaperTradeCost:
+    reference_pln: D
+    execution_pln: D
+    impact_pln: D
+    commission_pln: D
+    fx_pln: D
+
+    @property
+    def total_pln(self) -> D:
+        return self.impact_pln + self.commission_pln + self.fx_pln
+
+
+def paper_trade_cost(quantity: int, mid_pln: D, side: str, terms: TradeTerms) -> PaperTradeCost:
+    """Split the existing IKE research fee model into cash and tax-basis components."""
+    fee, minimum, fx, spread, slip = terms
+    reference = D(quantity) * mid_pln
+    impact = reference * (spread / 2 + slip)
+    execution = reference + impact if side == 'buy' else reference - impact
+    cent = D('.01')
+    return PaperTradeCost(reference, execution, impact.quantize(cent, rounding=ROUND_UP),
+                          max(minimum, execution * fee).quantize(cent, rounding=ROUND_UP),
+                          (execution * fx).quantize(cent, rounding=ROUND_UP))
 
 
 @dataclass(frozen=True)
@@ -132,13 +159,15 @@ class EmaklerProfile:
                               for item in self.listings])
 
 
-# These four exact listings appear in mBank's 2026-12-16 offer and none is in its
-# exclusion PDF. Adding another research instrument requires its own verification.
+# These exact listings appear in mBank's 2026-12-16 offer and none is in its
+# exclusion PDF. Adding another instrument requires its own verification.
 MBANK_EMAKLER = EmaklerProfile(
     tariff_from=date(2026, 3, 20), offer_checked_on=date(2026, 12, 16), listings=(
         Listing('IE00BK5BQT80', 'XETR', 'EUR', SecurityType.ETF, True),
         Listing('IE00B4L5Y983', 'XETR', 'EUR', SecurityType.ETF, True),
         Listing('IE00BKM4GZ66', 'XETR', 'EUR', SecurityType.ETF, True),
         Listing('IE00BDBRDM35', 'XETR', 'EUR', SecurityType.ETF, True),
+        Listing('IE00B4K48X80', 'XETR', 'EUR', SecurityType.ETF, True),  # EUNK
+        Listing('IE00B3XXRP09', 'XETR', 'EUR', SecurityType.ETF, True),  # VUSA
     ),
 )

@@ -7,16 +7,15 @@ The basket research weights are separate from the existing Ledger risk policy.
 """
 import argparse,getpass,json,sys,warnings
 from datetime import date,datetime,timedelta,timezone
-from decimal import Decimal as D,ROUND_DOWN,ROUND_UP
+from decimal import Decimal as D,ROUND_DOWN
 from urllib.error import HTTPError
 from .ike_study import sessions,WEIGHTS,CAPITAL,SAFE
 from .ucits_preflight import CATALOG,BERLIN,client,listing,bars
 from .fx_reference import rates
 from .history import prior_rate
-from .ike_emakler import MBANK_EMAKLER, PaperFunding
+from .ike_emakler import MBANK_EMAKLER, PaperFunding, paper_trade_cost
 from .ledger import positive
 
-CENT=D('.01')
 MODELS=('hold','monthly','quarterly')
 ALL_MODELS=MODELS+('threshold_5pp',)
 DRIFT_LIMIT=D('.05')
@@ -26,20 +25,14 @@ FLAGS=dict(SAFE,reference_baskets_only=False,transaction_costs_included=True,
            rebalancing_simulated=True,whole_units=True,simulated_position=True,
            actual_orders=False,corporate_actions_accounted=False)
 
-def cents(x):return x.quantize(CENT,rounding=ROUND_UP)
 def floor(x):return int(x.to_integral_value(rounding=ROUND_DOWN))
 
 def charge(qty,mid,side,model):
     return _charge(qty, mid, side, COSTS[model])
 
 def _charge(qty, mid, side, terms):
-    fee,minimum,fx,spread,slip=terms
-    gross=D(qty)*mid
-    impact=gross*(spread/2+slip)
-    notional=gross+impact if side=='buy' else gross-impact
-    commission=cents(max(minimum,notional*fee))
-    conversion=cents(notional*fx)
-    cost=cents(impact)+commission+conversion
+    trade = paper_trade_cost(qty, mid, side, terms)
+    gross, cost = trade.reference_pln, trade.total_pln
     return gross+cost if side=='buy' else gross-cost,cost
 
 def cycle_key(day,mode):
