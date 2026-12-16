@@ -6,8 +6,8 @@ No changes to cash, ledger, orders, or risk controls.
 from decimal import Decimal as D
 from .dividend_simulation import cent
 from .dividend_settlement import money
+from .tax_rules import PIT_RATE as PL_RATE
 
-PL_RATE = D("0.19")
 US_TREATY_RATE = D("0.15")
 
 def estimate(gross_usd, withholding_usd, pln_per_usd, *,
