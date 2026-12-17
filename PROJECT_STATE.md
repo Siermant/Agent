@@ -1,4 +1,40 @@
-# Current checkpoint — 2026-12-16
+# Current checkpoint — 2026-12-17
+
+## PR #6 follow-up, shared 2027 market data
+
+Issue #3 is open. Remote develop is `72a5c4aff340bbba8784156d9fbbec125b8eaf7e`.
+The open stack is PR #4 `5120a11f116f16469010bb8af257df3aa02b5c7b`,
+PR #5 `f4071946556185a40d8c988cb43680d49c64a47a`, and PR #6
+`d74c955376c845721b781a3b16d29b951ed35db9`. GitHub reported a passing
+unittest check for PR #4 (run `49778595191`) and no checks for PR #5 or #6.
+The current branch
+`codex/paper-market-data-qualification` is based on PR #6. Implementation
+`9c5a580b9fdd09e23278a2a4c69b6a413d25e4b9` adds the coverage check
+and reviewed JSON evidence in `ops/paper_market_data/`, the source and gaps
+report `ops/PAPER_MARKET_DATA.md`, the comparison guide link and
+`tests/test_paper_market_data.py`.
+
+The published calendars plan 256 Xetra and 251 GPW sessions for the four
+reference listings, requiring 1,019 raw open/close bars. As of the review,
+2027 coverage is 0 of 365 days. The calendar plan and December 2026 source
+sample contain verified observations from Deutsche Börse, GPW, NBP and GPW
+Benchmark. Qualification remains blocked on the completed dates, repeatable
+raw Xetra opening prices, reconciled actual sessions, prior NBP fixings,
+corporate actions and withholding, and WIG PLN total-return levels including
+the preceding close. The coverage check returned `blocked` with exit 1.
+The source report records the empty Xetra history result and EODHD demo HTTP 403.
+
+On Python 3.12.14, `python -W error::SyntaxWarning -m unittest discover -s tests -p test_paper_market_data.py -v`
+passed 6 tests, and the same command with `test_account_comparison.py` passed
+13. The full `python -W error::SyntaxWarning -m unittest discover -s tests -v`
+passed 440 tests in 11.072 s. An isolated `python -m global_agent.account_paper`
+CLI replay of 56 synthetic test days produced 20 portfolio histories and five
+OKI pools with 555 simulated fills. Restarting with an empty batch returned
+byte-identical JSON. This checkpoint introduces no live trading or deployment.
+
+Next action after the first January sessions close: qualify an observed
+Jan 1–4 prefix against the published plan, including the 2026-12-30 WIG
+close, prior NBP EUR fixings, raw bars and corporate-action evidence.
 
 Develop baseline `72a5c4aff340bbba8784156d9fbbec125b8eaf7e` passed 386/386 tests locally on Python 3.12. The previous checkpoint `f7b1cd8ac01e157056effe49f5a5c1547a041739` passed 386 tests in Actions run `48765430107` and included the dividend candidate queue. The last observed VM report (2026-12-11) recorded 10 dividend entitlements, USD 23.44 gross and 16/16 systemd jobs healthy. Current VM and deployment status are unverified.
 
@@ -26,6 +62,6 @@ Local validation passed 13/13 focused comparison and journal tests, 19/19 focuse
 
 ## Incremental backlog
 
-3. Qualify a shared input tape for the reference portfolios. Collect dated prices and actual session/holiday coverage for the configured listings, preceding-day NBP FX, a sourced PLN total-return benchmark, and corporate action and withholding scenarios. Convert these to `MarketDay` JSON, check missing data and execute an offline replay via `global_agent.account_paper` before multiweek observation of the paper portfolios. Extend instrument evidence only when the listing and account facts are verified.
+3. Qualify the 2027 input tape incrementally, starting with the Jan 1–4 prefix in the current checkpoint. Convert the reviewed observations to `MarketDay` JSON, check missing data and execute an offline replay via `global_agent.account_paper` before multiweek observation. Extend instrument evidence when verified listing and account facts are available.
 4. Add the read-only paper comparison panel and sanitized diagnostics after the input tape is qualified. Preserve the existing ledger schema unless a separate migration is qualified.
 5. Profile CPU, RAM and API use, remove duplicated fetches, test outages and run regression. Prepare a pinned release, backup and rollback for approval.
