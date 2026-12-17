@@ -146,3 +146,6 @@ The full historical comparison needs a separately qualified tape with dated
 prices, FX, corporate actions and an independent total-return benchmark. The
 multiweek automated check replays synthetic observations to establish
 determinism and isolation. It says nothing about investment performance.
+
+The [2027 market data review](PAPER_MARKET_DATA.md) records the published
+session plan, completed source checks and remaining qualification gaps.
