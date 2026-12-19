@@ -9,3 +9,7 @@ Punkt wyjścia to zamrożony raport PR #8. Zachowujemy kapitał 20 000 PLN, brak
 - Kryterium oceny to zwrot po kosztach wraz z maksymalnym obsunięciem, liczbą wykonań, blokadami, średnią ekspozycją i zachowaniem przy kosztach ×2. Zmniejszenie obrotu samo w sobie nie wystarcza do uznania profilu za lepszy. Walidacja ma potwierdzić kierunek wyniku z treningu. Publikujemy również wyniki ujemne.
 
 Po zamrożeniu konfiguracji niezależny test może użyć pierwszych 90 zakończonych dni 2027, według prawdziwych danych spot i tabel NBP. Stan wylicza się chronologicznie z dziennika danych zakończonych sesji. Do porównania przyjęte są wszystkie warianty i identyczne koszty. Nie dobieramy rynku ani dat do wyników po zakończeniu obserwacji.
+
+## Próba na innych instrumentach
+
+Z góry wydzieliliśmy Bitstamp LTC/EUR i XRP/EUR. Użyjemy ich dla zamrożonych wariantów A–D na tych samych datach co dla BTC/EUR i ETH/EUR, z pasywnym LTC jako odniesieniem. Dla benchmarków mieszanych wagi bierzemy z kalibracji BTC/ETH. Dane LTC i XRP nie uczestniczyły w ustalaniu parametrów. Kryterium włączenia jest komplet wszystkich sesji obu par. Próba sprawdza przenoszenie między instrumentami wybranymi z dzisiejszej listy. Dzieli historię rynku z próbą główną i pozostaje warunkowa dla dwóch par.
