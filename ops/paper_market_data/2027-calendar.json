@@ -1,0 +1,21 @@
+{
+  "year": 2027,
+  "reviewed_on": "2026-12-17",
+  "venues": {
+    "XETR": {
+      "source": "https://www.cashmarket.deutsche-boerse.com/resource/blob/5674438/db983db1c0f7a3819ff84f8460793062/data/deutsche-boerse-trading-calendar-2027.pdf",
+      "weekday_closures": ["2027-01-01", "2027-03-26", "2027-03-29", "2027-12-24", "2027-12-31"]
+    },
+    "XWAR": {
+      "source": "https://www.gpw.pl/szczegoly-sesji/#bez-sesji",
+      "weekday_closures": ["2027-01-01", "2027-01-06", "2027-03-26", "2027-03-29", "2027-05-03", "2027-05-27", "2027-11-01", "2027-11-11", "2027-12-24", "2027-12-31"]
+    }
+  },
+  "benchmark": {
+    "name": "WIG (PLN, total return)",
+    "isin": "PL9999999995",
+    "source": "https://gpwbenchmark.pl/karta-indeksu?isin=PL9999999995",
+    "mic": "XWAR",
+    "prior_session": "2026-12-30"
+  }
+}

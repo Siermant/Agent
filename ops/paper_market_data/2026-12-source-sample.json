@@ -1,0 +1,91 @@
+{
+  "reviewed_on": "2026-12-17",
+  "price_session": "2026-12-16",
+  "prices": {
+    "PKOBP": {
+      "isin": "PLPKO0000016",
+      "mic": "XWAR",
+      "currency": "PLN",
+      "opening": "102.6800",
+      "closing": "100.5600",
+      "source": "https://www.gpw.pl/pub/GPW/files/quotations_xls/PL/akcje-i-pda/notowania-ciagle/2026-12-16.xls"
+    },
+    "VWCE": {
+      "isin": "IE00BK5BQT80",
+      "mic": "XETR",
+      "currency": "EUR",
+      "opening": null,
+      "closing": "161.68",
+      "source": "https://live.deutsche-boerse.com/etf/vanguard-ftse-all-world-ucits-etf-usd-accumulating",
+      "source_observation_at": "2026-12-17T10:26:49+01:00"
+    },
+    "EUNA": {
+      "isin": "IE00BDBRDM35",
+      "mic": "XETR",
+      "currency": "EUR",
+      "opening": null,
+      "closing": "4.9264",
+      "source": "https://live.deutsche-boerse.com/etf/ishares-core-global-aggregate-bond-ucits-etf-eur-hedged-acc",
+      "source_observation_at": "2026-12-17T10:17:54+01:00"
+    },
+    "SAP": {
+      "isin": "DE0007164600",
+      "mic": "XETR",
+      "currency": "EUR",
+      "opening": null,
+      "closing": "179.08",
+      "source": "https://live.deutsche-boerse.com/equity/sap-se",
+      "source_observation_at": "2026-12-17T10:26:21+01:00"
+    }
+  },
+  "nbp_eur_table_a": {
+    "source": "https://api.nbp.pl/api/exchangerates/rates/a/eur/2026-12-09/2026-12-16/?format=json",
+    "rows": [
+      {
+        "no": "239/A/NBP/2026",
+        "effectiveDate": "2026-12-09",
+        "mid": "4.4513"
+      },
+      {
+        "no": "240/A/NBP/2026",
+        "effectiveDate": "2026-12-10",
+        "mid": "4.4515"
+      },
+      {
+        "no": "241/A/NBP/2026",
+        "effectiveDate": "2026-12-11",
+        "mid": "4.4788"
+      },
+      {
+        "no": "242/A/NBP/2026",
+        "effectiveDate": "2026-12-14",
+        "mid": "4.4621"
+      },
+      {
+        "no": "243/A/NBP/2026",
+        "effectiveDate": "2026-12-15",
+        "mid": "4.4595"
+      },
+      {
+        "no": "244/A/NBP/2026",
+        "effectiveDate": "2026-12-16",
+        "mid": "4.4677"
+      }
+    ]
+  },
+  "wig": {
+    "isin": "PL9999999995",
+    "request": {
+      "isin": "PL9999999995",
+      "mode": "RANGE",
+      "from": "2026-12-14",
+      "to": "2026-12-16"
+    },
+    "source": "https://gpwbenchmark.pl/chart-json.php",
+    "closes": {
+      "2026-12-14": "154224.61",
+      "2026-12-15": "152755.19",
+      "2026-12-16": "150593.49"
+    }
+  }
+}
