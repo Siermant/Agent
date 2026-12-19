@@ -78,3 +78,19 @@ class CycleTest(unittest.TestCase):
         self.bundle.write_text(json.dumps(self.data))
         with self.assertRaisesRegex(ValueError, 'Unqualified'):
             self.run_cycle()
+
+
+class WalkTest(unittest.TestCase):
+    def test_test_period_cannot_change_selection(self):
+        from test_account_comparison import day, BENCHMARK, SELECTED
+        from global_agent.paper_walk import evaluate
+        refs = ('PKOBP', 'SAP', 'VWCE', 'EUNA')
+        tape = [day(i, refs, cash='3000' if not i else '0') for i in range(35)]
+        cuts = [tape[23].day, tape[30].day]
+        a = evaluate(tape, BENCHMARK, SELECTED, cuts)['folds']
+        tape[-1] = day(34, refs, closing='20')
+        b = evaluate(tape, BENCHMARK, SELECTED, cuts)['folds']
+        self.assertEqual(a[0], b[0])
+        self.assertEqual(a[-1]['selected'], b[-1]['selected'])
+        self.assertNotEqual(a[-1]['portfolios'], b[-1]['portfolios'])
+        self.assertTrue(b[-1]['holdout'])
