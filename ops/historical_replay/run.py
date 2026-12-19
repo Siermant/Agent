@@ -15,7 +15,7 @@ from global_agent.paper_nbp import publish
 from ops.historical_replay.tape import API_DOCS, NBP_DOCS, SYMBOLS, PrivateCache, load_tape
 
 
-def metrics(profile, start, end):
+def metrics(profile, start, end, *, sessions_per_year=365):
     history = [(date.fromisoformat(day), equity) for day, equity in profile['history']]
     previous = [equity for day, equity in history if day < start]
     initial = previous[-1] if previous else CAPITALS['crypto']
@@ -27,7 +27,7 @@ def metrics(profile, start, end):
         peak = max(peak, equity)
         drawdown = max(drawdown, 1 - equity / peak)
     period = (end - start).days + 1
-    annualization = D(365).sqrt()
+    annualization = D(sessions_per_year).sqrt()
     volatility = stdev(returns) * annualization if len(returns) > 1 else D(0)
     fills = [f for f in profile['fill_history'] if start.isoformat() <= f['day'] <= end.isoformat()]
     final = closes[-1]
@@ -35,7 +35,7 @@ def metrics(profile, start, end):
         sessions=len(closes), trades=len(fills), final_pln=final, net_return=final / initial - 1,
         cagr=(final / initial) ** (D(365) / period) - 1 if period >= 365 else None,
         max_drawdown=drawdown, volatility=volatility,
-        sharpe=mean(returns) * 365 / volatility if volatility else None,
+        sharpe=mean(returns) * sessions_per_year / volatility if volatility else None,
         turnover=sum(f['mid'] * f['quantity'] for f in fills) / mean(closes),
         execution_cost_pln=sum((abs(f['price'] - f['mid']) * f['quantity'] + f['commission']
                                 for f in fills), D(0)),
