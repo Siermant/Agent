@@ -90,6 +90,9 @@ class Policy:
     def trade_fraction(self, profile):
         return D('.015') if profile in self.restarted else D('.045')
 
+    def entry_exposure(self, profile, default):
+        return default
+
     def before_entries(self, ledger, account, day, benchmark_closes):
         profile, kind = account.split(':')
         if (self.mode != 'restart' or kind != 'crypto' or profile in self.restarted
