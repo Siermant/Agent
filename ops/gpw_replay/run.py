@@ -19,6 +19,12 @@ SYMBOL = 'PKOBP'
 START = date(2021, 1, 1)
 WARM_START = date(2020, 12, 1)
 ONE_DAY = timedelta(days=1)
+LISTINGS = {
+    'pkobp': ('events.json', 'PKOBP', 'PLPKO0000016', 'WIG', 'PL9999999995', WARM_START, START),
+    'allegro': ('allegro.json', 'ALLEGRO', 'LU2237380790', 'WIG', 'PL9999999995', WARM_START, START),
+    'etf': ('etf.json', 'ETFBW20TR', 'PLBTETF00015', 'WIG20TR', 'PL9999999425',
+            date(2021, 6, 29), date(2021, 8, 2)),
+}
 
 
 def calendar(start, end):
@@ -146,19 +152,15 @@ def replay(dates, stock, events, terms, *, symbol=SYMBOL, start=START):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--instrument', choices=('pkobp', 'etf'), default='pkobp')
+    parser.add_argument('--instrument', choices=LISTINGS, default='pkobp')
     parser.add_argument('--quotes', type=Path, required=True)
     parser.add_argument('--benchmark', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)
     args = parser.parse_args()
-    etf = args.instrument == 'etf'
-    evidence = json.loads(Path(__file__).with_name('etf.json' if etf else 'events.json').read_text())
+    manifest, symbol, isin, benchmark, benchmark_isin, warm_start, start = LISTINGS[args.instrument]
+    evidence = json.loads(Path(__file__).with_name(manifest).read_text())
     end = date.fromisoformat(evidence['coverage_end'])
-    start = date(2021, 8, 2) if etf else START
-    symbol, isin, benchmark, benchmark_isin = (
-        ('ETFBW20TR', 'PLBTETF00015', 'WIG20TR', 'PL9999999425') if etf
-        else (SYMBOL, 'PLPKO0000016', 'WIG', 'PL9999999995'))
-    dates = calendar(date(2021, 6, 29) if etf else WARM_START, end)
+    dates = calendar(warm_start, end)
     a = evidence['archive']
     stock = load_xls(args.quotes, a[symbol]['sha256'], symbol, isin, 'PLN', dates)
     wig = load_xls(args.benchmark, a[benchmark]['sha256'], benchmark, benchmark_isin, '', dates)

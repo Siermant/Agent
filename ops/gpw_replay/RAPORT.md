@@ -1,6 +1,6 @@
 # Backtest akcji i ETF na GPW
 
-Dwie niezależne próby po 20 000 PLN, przed podatkiem. PKO BP ma 1 495 sesji od 2021 do 18 grudnia 2026 i benchmark dochodowy WIG. ETFBW20TR ma 1 350 sesji od 2 sierpnia 2021 do 18 grudnia 2026 i benchmark dochodowy WIG20TR. ETF ma krótsze pokrycie ze względu na dostępny eksport i rozgrzewkę wskaźników. Wyniki są warunkowe dla dwóch konkretnych instrumentów z obecnej oferty rynku. Nie rekonstruują historycznego składu indeksów.
+Trzy niezależne próby po 20 000 PLN, przed podatkiem. PKO BP i Allegro mają po 1 495 sesji od 2021 do 18 grudnia 2026 i benchmark dochodowy WIG. ETFBW20TR ma 1 350 sesji od 2 sierpnia 2021 do 18 grudnia 2026 i benchmark dochodowy WIG20TR. ETF ma krótsze pokrycie ze względu na dostępny eksport i rozgrzewkę wskaźników. Wyniki są warunkowe dla trzech konkretnych instrumentów z obecnej oferty rynku. Nie rekonstruują historycznego składu indeksów.
 
 | Profil | PKO BP 2021–2025 po kosztach | PKO BP obsunięcie | ETF 2 VIII 2021–2025 po kosztach | ETF obsunięcie |
 |---|---:|---:|---:|---:|
@@ -12,6 +12,8 @@ Dwie niezależne próby po 20 000 PLN, przed podatkiem. PKO BP ma 1 495 sesji od
 | Benchmark | +105,59% | — | +68,75% | — |
 
 A i B na PKO BP zmieniły znak zwrotu przy podwojeniu modelowych kosztów, do −8,29% i −3,14%. Profil E na PKO BP uwzględnia dywidendy, które po wypłacie pozostają w gotówce. WIG i WIG20TR są indeksami dochodowymi i stanowią punkty odniesienia bez kosztów realizacji.
+
+Allegro poszerza próbę o handel internetowy. Za lata 2021–2025 profile A–E uzyskały kolejno −43,45%, −74,35%, −99,82%, −95,02% i −63,00%, przy +105,59% WIG. Historia GPW zaczyna się na debiucie z 12 października 2020. Kontrola kursów odniesienia nie wykryła korekt wymagających dywidendy lub splitu. [Allegro](https://about.allegro.eu/financial-results) · [Manifest Allegro](allegro.json)
 
 ## Dane i model
 
@@ -26,7 +28,8 @@ Potrzebne są lokalne kopie XLS z manifestów i pakiety `xlrd` oraz `python-date
 
 ```sh
 python -m ops.gpw_replay.run --quotes data/gpw-2026-12-19/pkobp.xls --benchmark data/gpw-2026-12-19/wig.xls --output data/pkobp.csv
+python -m ops.gpw_replay.run --instrument allegro --quotes data/gpw-2026-12-19/allegro.xls --benchmark data/gpw-2026-12-19/wig.xls --output data/allegro.csv
 python -m ops.gpw_replay.run --instrument etf --quotes data/gpw-2026-12-19/etfbw20tr.xls --benchmark data/gpw-2026-12-19/wig20tr.xls --output data/etfbw20tr.csv
 ```
 
-[Okresy i wyniki roczne PKO BP](pkobp.csv) · [Okresy i wyniki roczne ETF](etfbw20tr.csv)
+[Okresy i wyniki roczne PKO BP](pkobp.csv) · [Okresy i wyniki roczne ETF](etfbw20tr.csv) · [Okresy i wyniki roczne Allegro](allegro.csv)

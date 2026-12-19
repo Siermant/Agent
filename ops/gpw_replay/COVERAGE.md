@@ -1,6 +1,6 @@
 # Pokrycie i kwalifikacja innych rynków
 
-Próby PKO BP i ETFBW20TR w PLN są gotowe do odtworzenia. Wielorynkowe porównanie wymaga następnych zakwalifikowanych źródeł. [Wyniki GPW](RAPORT.md)
+Próby PKO BP, Allegro i ETFBW20TR w PLN są gotowe do odtworzenia. Wielorynkowe porównanie wymaga następnych zakwalifikowanych źródeł. [Wyniki GPW](RAPORT.md)
 
 | Zakres | Obserwacja | Brak do replayu |
 |---|---|---|

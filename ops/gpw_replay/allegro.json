@@ -1,0 +1,15 @@
+{
+  "coverage_end": "2026-12-18",
+  "issuer": "https://about.allegro.eu/financial-results",
+  "archive": {
+    "ALLEGRO": {
+      "url": "https://www.gpw.pl/archiwum-notowan?fetch=1&type=10&instrument=ALLEGRO&date=",
+      "sha256": "2224414a7799acd80d9b1868c784b07a6aaa9767c6dd3d54c786843532cd9679"
+    },
+    "WIG": {
+      "url": "https://www.gpw.pl/archiwum-notowan?fetch=1&type=1&instrument=WIG&date=",
+      "sha256": "2fa86a51e7e776db526ba205cf360875f064fcdd5d4b6a1a2af39c0203de9b08"
+    }
+  },
+  "dividends": []
+}
