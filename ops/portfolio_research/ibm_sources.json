@@ -1,0 +1,50 @@
+{
+  "date": "2026-12-19",
+  "mic": "XNYS",
+  "currency": "USD",
+  "symbol": "IBM",
+  "permissions": "Public demo for individual noncommercial research, no raw publication",
+  "terms": {
+    "url": "https://www.alphavantage.co/terms_of_service/",
+    "sha256": "88ed3d22fe0f3624e76e53a210db3498b4a90712ab0d934356cc84b19ed1468a"
+  },
+  "calendar": "https://www.nyse.com/markets/hours-calendars",
+  "issuer_dividends": "https://www.ibm.com/investor/governance/ibm-cash-dividends",
+  "terms_reviewed_on": "2026-12-19",
+  "start": "2026-07-30",
+  "end": "2026-12-18",
+  "closed_dates": [
+    "2026-09-07",
+    "2026-11-26"
+  ],
+  "checked_dividends": [
+    {
+      "ex": "2026-08-10",
+      "paid": "2026-09-10",
+      "amount": "1.69"
+    },
+    {
+      "ex": "2026-11-10",
+      "paid": "2026-12-10",
+      "amount": "1.69"
+    }
+  ],
+  "sources": {
+    "raw": {
+      "url": "https://www.alphavantage.co/query?function=TIME_SERIES_DAILY&symbol=IBM&apikey=demo",
+      "sha256": "dafd25e7ab3d9fcfacb99f4cd7804efba14474a9f5004111c758a320cd767fde"
+    },
+    "dividends": {
+      "url": "https://www.alphavantage.co/query?function=DIVIDENDS&symbol=IBM&apikey=demo",
+      "sha256": "80d757b7a00fd118339caebe2edf39c387cd1c13b613228ef0503a1930b5a92f"
+    },
+    "splits": {
+      "url": "https://www.alphavantage.co/query?function=SPLITS&symbol=IBM&apikey=demo",
+      "sha256": "e2c0de31a1b0c5ceab7ea037c0dd7d5292bbc502184519373777cd2f1652d2dd"
+    },
+    "overview": {
+      "url": "https://www.alphavantage.co/query?function=OVERVIEW&symbol=IBM&apikey=demo",
+      "sha256": "a37e5683e0c6c36676e9d9e84699041b309447b0de93f64f2ddc21665840722a"
+    }
+  }
+}

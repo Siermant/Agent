@@ -1,0 +1,17 @@
+[
+  {
+    "url": "https://api.nbp.pl/api/exchangerates/rates/a/usd/2026-07-20/2026-10-17/?format=json",
+    "fetched_at": "2026-12-19T11:02:11.640750+00:00",
+    "sha256": "047f4ed18112b2764c3c311a9d08ebd957c6a08a1db6e3d23cfb1d9885604efd"
+  },
+  {
+    "url": "https://api.nbp.pl/api/exchangerates/rates/a/usd/2026-10-18/2026-12-17/?format=json",
+    "fetched_at": "2026-12-19T11:02:12.209658+00:00",
+    "sha256": "775689db680c6a226f342a5120e9f177f3ce8bdcfc8ba3c09ccc5217c98aea53"
+  },
+  {
+    "url": "https://static.nbp.pl/dane/kursy/xml/dir.txt",
+    "fetched_at": "2026-12-19T08:44:21.507116+00:00",
+    "sha256": "1b8e703136555cdebd9b8bea52eac16e9f64c1e97d8de9981c66d783202782e7"
+  }
+]

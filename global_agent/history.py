@@ -83,18 +83,21 @@ def fetch_symbol(symbol, start, end, request=get_json):
     return rows
 
 
-def fetch_fx(start, end, request=get_json):
+def fetch_fx(start, end, request=get_json, *, currency='EUR'):
+    if currency not in ('EUR', 'USD'):
+        raise ValueError('Unsupported table A currency')
+    endpoint = NBP if currency == 'EUR' else NBP.replace('/eur/', '/usd/')
     cursor = start-timedelta(days=10)
     rates = {}
     while cursor <= end:
         last = min(end,cursor+timedelta(days=89))
         try:
-            payload = request(f'{NBP}{cursor}/{last}/?format=json')
+            payload = request(f'{endpoint}{cursor}/{last}/?format=json')
         except HTTPError as exc:
             if exc.code != 404:
                 raise
-            payload = {'code':'EUR','rates':[]}
-        if payload.get('code') != 'EUR' or not isinstance(payload.get('rates'),list):
+            payload = {'code':currency,'rates':[]}
+        if payload.get('code') != currency or not isinstance(payload.get('rates'),list):
             raise ValueError('Invalid NBP response')
         for row in payload['rates']:
             day = date.fromisoformat(row['effectiveDate'])

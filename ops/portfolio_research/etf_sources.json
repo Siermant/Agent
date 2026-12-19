@@ -1,0 +1,46 @@
+{
+  "retrieved": "2026-12-19",
+  "mic": "XWAR",
+  "end": "2026-12-18",
+  "redistribution": "Unverified, retained in private cache",
+  "basis": "raw, PLN exchange prints",
+  "assets": {
+    "ETFIWDA": {
+      "file": "ETFIWDA.xls",
+      "isin": "IE00B4L5Y983",
+      "start": "2026-03-05",
+      "issuer": "https://www.ishares.com/uk/individual/en/products/251882/ishares-msci-world-ucits-etf-acc-fund",
+      "sha256": "a924c85abdfcdf95983b66da6bbc4e211e9386c0bb1a4abdcc1927d4b1ebdf46",
+      "source": "https://www.gpw.pl/archiwum-notowan?fetch=1&type=241&instrument=ETFIWDA&date="
+    },
+    "ETFBSPXPL": {
+      "file": "ETFBSPXPL.xls",
+      "isin": "PLBETFS00017",
+      "start": "2021-06-29",
+      "issuer": "https://agiofunds.pl/fundusz/beta-etf-sp-500-pln-hedged/",
+      "sha256": "61a9252d063d1a24b1532ae477f4f2f29a3c4d9bf4749689128cccc0f4570304",
+      "source": "https://www.gpw.pl/archiwum-notowan?fetch=1&type=241&instrument=ETFBSPXPL&date="
+    },
+    "ETFBTBSP": {
+      "file": "ETFBTBSP.xls",
+      "isin": "PLBTBSP00012",
+      "start": "2022-01-17",
+      "issuer": "https://agiofunds.pl/fundusz/beta-etf-tbsp/",
+      "sha256": "9bcc474bab3f675c25de0aa6c8cdf9bebd8678b60ffe3098f0732dd1924c31b0",
+      "source": "https://www.gpw.pl/archiwum-notowan?fetch=1&type=241&instrument=ETFBTBSP&date="
+    },
+    "ETFBW20TR": {
+      "file": "ETFBW20TR.xls",
+      "isin": "PLBTETF00015",
+      "start": "2021-06-29",
+      "issuer": "https://agiofunds.pl/fundusz/beta-etf-wig20tr-pfiz/",
+      "sha256": "48aca0526cc8e05b8bece2aa5a6931d2bf9f2340e8fd714a0d52dce4ac28d93d",
+      "source": "https://www.gpw.pl/archiwum-notowan?fetch=1&type=241&instrument=ETFBW20TR&date="
+    }
+  },
+  "domestic_benchmark": {
+    "file": "WIG20TR.xls",
+    "url": "https://www.gpw.pl/archiwum-notowan?fetch=1&type=1&instrument=WIG20TR&date=",
+    "sha256": "7198c5caaa150e63bf5e0834255f08d7fe1d574dbfc2f32f2873fdd30d804f75"
+  }
+}

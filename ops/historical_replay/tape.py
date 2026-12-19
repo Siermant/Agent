@@ -7,7 +7,7 @@ import re
 from urllib.parse import urlencode
 from urllib.request import urlopen
 
-from global_agent.history import DAY, NBP, fetch_fx, prior_rate
+from global_agent.history import DAY, fetch_fx, prior_rate
 from global_agent.ledger import positive
 from global_agent.paper_nbp import publish
 
@@ -91,12 +91,22 @@ def load_tape(start, end, cache, *, symbols=SYMBOLS):
             series[symbol].update(spot_window(symbol, cursor, last, cache.request))
             cursor = last + DAY
 
+    fx_series = qualified_fx(start, end, cache)
+    bars = []
+    for day in days_between(start, end):
+        _, fx = fx_series[day]
+        bars.append((day, {symbol: tuple(price * fx for price in series[symbol][day])
+                           for symbol in symbols}))
+    return bars
+
+
+def qualified_fx(start, end, cache, *, currency='EUR'):
     numbers = {}
 
     def table_a(url):
         data = cache.request(url)
-        if not url.startswith(NBP) or data['table'] != 'A' or data['code'] != 'EUR':
-            raise ValueError('Expected NBP EUR table A')
+        if data['table'] != 'A' or data['code'] != currency:
+            raise ValueError(f'Expected NBP {currency} table A')
         for row in data['rates']:
             day = datetime.strptime(row['effectiveDate'], '%Y-%m-%d').date()
             number, table, bank, year = row['no'].split('/')
@@ -105,7 +115,7 @@ def load_tape(start, end, cache, *, symbols=SYMBOLS):
             numbers[day] = int(number)
         return data
 
-    rates = fetch_fx(start, end - DAY, request=table_a)
+    rates = fetch_fx(start, end - DAY, request=table_a, currency=currency)
     ordered = sorted(rates)
     first_fix = start - timedelta(days=10)  # Matches the existing fetch_fx warmup.
     final_fix = end - DAY
@@ -120,9 +130,4 @@ def load_tape(start, end, cache, *, symbols=SYMBOLS):
                 expected[day] = int(number)
     if not expected or numbers != expected:
         raise ValueError('NBP table publications do not match the official archive index')
-    bars = []
-    for day in days_between(start, end):
-        _, fx = prior_rate(day, rates, ordered)
-        bars.append((day, {symbol: tuple(price * fx for price in series[symbol][day])
-                           for symbol in symbols}))
-    return bars
+    return {day: prior_rate(day, rates, ordered) for day in days_between(start, end)}
