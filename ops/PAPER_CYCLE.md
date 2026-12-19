@@ -1,0 +1,23 @@
+# Comparison research and proposed Proxmox integration
+
+No production activation. The catalogue starts after the December 2026 evidence snapshot and OKI requires 2027. Do not shift old prices onto 2027 dates. Obtain dated instrument, listing and delisting histories before extending eligibility. Historical application of 2027 OKI would be a counterfactual only. Never infer that an HTTPS URL grants redistribution rights.
+
+## Input and commands
+
+Use the MarketDay format in PAPER_ACCOUNT_COMPARISON.md. A private JSON bundle contains these fields.
+
+- `start` is the first journal date. `selected_on` and `benchmark` follow the existing CLI configuration. Use the same independent PLN total-return series throughout.
+- `days` is an ascending common batch of calendar dates, including holidays. Use a single day for normal updates and consecutive batches up to 84 days for recovery. Include complete action coverage, raw prices and explicit withholding. Split days without supported accounting must remain blocked.
+- `evidence` contains HTTPS references in `sessions`, `actions`, `prices`, `benchmark_pln_tr` (same as benchmark.source), plus `price_basis` equal to `raw` and `complete_through` equal to the last ISO date. These are operator attestations. The program does not verify licences, fetch prices or inspect issuer publications.
+- `closed_calendar` maps each ISO day to independently checked closed symbols, including empty arrays. `nbp_days` lists all table A publication dates from seven calendar days before the first supplied frame through the day before the final frame. Verify against NBP archives. The program checks EUR values against https://api.nbp.pl/ and saves each raw dated window locally. One request per uncached window, no retries. Overlapping windows are separate cache entries.
+- For research, add `boundaries` (ordered ISO validation starts, last is the untouched test start). Freeze dates and universe before loading outcomes. Supply a complete funded tape within the window above, with over 20 sessions per listing before validation. Run `python -m global_agent.paper_walk bundle.json existing-private-cache`. The ranking uses net TWR to date separately per account. Each candidate keeps its prior holdings. No switching returns are claimed. No CAGR for short windows. This tool cannot establish historical membership or multi-regime representativeness.
+
+Run `python -m global_agent.paper_cycle private-state public-export bundle.json` once after a completed UTC day. Precreate the export directory. Use a dedicated account with the same UID as the read-only dashboard reader since exports are mode 0600. Keep inputs, journal and evidence outside the export mount. Only mount public-export read-only at GTA_COMPARISON_REPORT_DIR. The mobile view displays current paper values before and after the tax reserve. Execution costs already reduce both. Backtest results stay offline. Missing input replaces the snapshot with an unavailable marker. A crash after SQLite commit can be recovered by repeating the same bundle. Keep immutable source bundles separately. Invalidate the panel cache by versioning its table whenever valuation logic changes.
+
+## Integration gates
+
+1. Review and merge #4 into develop first. Retarget #5 after checking its unique diff, then #6 after #5. Preserve ancestry or rebase only the unique commits if squash merging. Repeat regression and inspect Actions for each resulting SHA. Never auto-deploy develop.
+2. Before requesting deployment, verify real data rights, schedules, benchmark, FX and corporate actions on a staging copy. Compare restart and outage results. Require a plan for year rollover before crossing a tax year. Record the approved exact commit, image digest and previous digest.
+3. Only after approval, stop scheduled writers, take a consistent SQLite online backup of each ledger and comparison database, save restricted configuration, evidence and exports, and verify integrity and restoration on isolated copies. Keep backups off the web mount.
+4. Proposed VM pilot uses one systemd oneshot with a persistent daily timer after upstream delivery, no parallel workers. Start with CPUQuota=50%, MemoryMax=256M and TimeoutStartSec=120. Validate these provisional limits under staging load. Check exit status, close date, 20 cards, unchanged Global and Crypto histories, health and resource counters.
+5. On failure disable the new timer, detach the comparison export, restore the previous pinned image and configuration. Preserve failed state for diagnosis. Restore affected databases only with writers stopped after reconciling any newer entries. Verify integrity, health, historical balances and old job schedule before resuming.
