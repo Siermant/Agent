@@ -7,6 +7,7 @@ import csv
 import json
 import tempfile
 from collections import defaultdict
+from contextlib import ExitStack
 from datetime import date, datetime, time, timezone
 from decimal import Decimal, ROUND_DOWN
 from pathlib import Path
@@ -70,7 +71,7 @@ def signal(profile, closes, held):
     raise ValueError('Unknown profile')
 
 
-def run(bars, kind, benchmark, fee='0.0025', spread='0.002', slippage='0.001', min_fee='0', lot=None, *, spread_by_symbol=None, entry_gate='none', trace_fills=False):
+def run(bars, kind, benchmark, fee='0.0025', spread='0.002', slippage='0.001', min_fee='0', lot=None, *, spread_by_symbol=None, entry_gate='none', trace_fills=False, research=None):
     """A-E over one aligned market/account type. Costs are user assumptions."""
     if kind not in CAPITALS or benchmark not in bars[0][1]:
         raise ValueError('Invalid account type or benchmark')
@@ -100,14 +101,20 @@ def run(bars, kind, benchmark, fee='0.0025', spread='0.002', slippage='0.001', m
                      'close_peak_block_days':0,'close_any_block_days':0,
                      'close_cash_peak_block_days':0,'first_cash_peak_block_day':None,
                      'last_cash_peak_block_day':None,'entry_gate_skip_days':0} for p in 'ABCD'}
-    with tempfile.TemporaryDirectory() as tmp:
-        ledger = Ledger(Path(tmp) / 'backtest.db', clock=lambda: clock[0])
+    with tempfile.TemporaryDirectory() as tmp, ExitStack() as stack:
+        path = Path(tmp) / 'backtest.db'
+        if research is None:
+            ledger = Ledger(path, clock=lambda: clock[0])
+        else:
+            ledger = stack.enter_context(research.ledger(path, clock=lambda: clock[0]))
         def states():
             return {p['account'].split(':')[0]: p for p in ledger.status() if p['account'].endswith(':'+kind)}
         def quotes(values, idx):
             return {s: (v[idx]*(1-spreads[s]/2), v[idx]*(1+spreads[s]/2), clock[0]) for s,v in values.items()}
         def fill(p, sym, side, qty, q, day, mid):
             if qty <= 0:
+                if research is not None and p != 'E':
+                    research.reject(p, day, 'size')
                 return False
             try:
                 execution = ledger.execute(p+':'+kind, f'{day}:{sym}:{side}', sym, side, qty, q, fee, slip, minimum, market_open=True, approved=True)
@@ -115,7 +122,11 @@ def run(bars, kind, benchmark, fee='0.0025', spread='0.002', slippage='0.001', m
                 if str(exc) not in ('Risk limit', 'Insufficient cash'):
                     raise
                 blocked[p] += 1
+                if research is not None and p != 'E':
+                    research.reject(p, day, str(exc))
                 return False
+            if research is not None and p != 'E':
+                research.filled(p, sym, side, day)
             if trace_fills:
                 # Use the original opening mid to measure spread and slippage.
                 fills[p].append(dict(day=day.isoformat(), symbol=sym, side=side,
@@ -138,8 +149,13 @@ def run(bars, kind, benchmark, fee='0.0025', spread='0.002', slippage='0.001', m
                         continue
                     # Sell first, then use cash from completed simulated fills.
                     for sym, qty in sorted(positions.items()):
-                        if not signal(p, closes[sym], True):
+                        held = signal(p, closes[sym], True)
+                        if research is not None:
+                            held = research.hold(p, sym, day, closes[sym], held)
+                        if not held:
                             fill(p, sym, 'sell', qty, q, day, values[sym][0])
+                    if research is not None:
+                        research.before_entries(ledger, f'{p}:{kind}', day, closes[benchmark])
                     for sym in sorted(values):
                         current = states()[p]
                         if sym in current['positions'] or not signal(p, closes[sym], False):
@@ -150,11 +166,16 @@ def run(bars, kind, benchmark, fee='0.0025', spread='0.002', slippage='0.001', m
                         mark = ledger.mark(p+':'+kind, q)
                         if mark['risk_blocked']:
                             blocked[p] += 1
+                            if research is not None:
+                                research.reject(p, day, 'risk_at_open')
                             break
+                        if research is not None and not research.enter(p, sym, day, closes[sym], fee, spreads[sym], slip):
+                            continue
                         equity = D(mark['equity_pln'])
                         cash = D(current['cash_pln'])
                         invested = sum((n*q[s][0] for s,n in current['positions'].items()), D(0))
-                        budget = min(equity*D('.045'), cash-equity*D('.20'), equity*EXPOSURE[p]-invested)
+                        limit = D('.045') if research is None else research.trade_fraction(p)
+                        budget = min(equity*limit, cash-equity*D('.20'), equity*EXPOSURE[p]-invested)
                         ask = q[sym][1]*(1+slip)
                         qty = round_qty(max(D(0), budget-minimum-D('.01'))/(ask*(1+fee)))
                         fill(p, sym, 'buy', qty, q, day, values[sym][0])
@@ -186,6 +207,8 @@ def run(bars, kind, benchmark, fee='0.0025', spread='0.002', slippage='0.001', m
                         d['terminal_held_symbols']=len(pos)
                         d['terminal_risk_peak_pln']=str(row['peak'])
                         d['terminal_equity_pln']=str(equity)
+                        if research is not None:
+                            research.close(p, day, row, pos, equity, (day_block, week_block, peak_block))
             for sym, (_, close) in values.items():
                 closes[sym].append(close)
         result = {}
