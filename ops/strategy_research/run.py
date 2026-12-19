@@ -11,7 +11,7 @@ from global_agent.account_paper import encode
 from global_agent.backtest import WARMUP, run
 from global_agent.ledger import CAPITALS
 from ops.historical_replay.run import metrics
-from ops.historical_replay.tape import PrivateCache, load_tape
+from ops.historical_replay.tape import SYMBOLS, PrivateCache, load_tape
 from ops.strategy_research.policy import Policy
 
 MODES = ('control', 'low_turnover', 'restart')
@@ -43,7 +43,7 @@ def exposure(obs):
     return (obs['equity'] - obs['cash']) / obs['equity']
 
 
-def evaluate(tape, output, config):
+def evaluate(tape, output, config, *, benchmark='BTC-EUR', allocations=None, forward=False):
     output.mkdir(parents=True, exist_ok=True)
     costs = {key: D(config[key]) for key in ('fee', 'spread', 'slippage')}
     start, end = date.fromisoformat(config['start']), date.fromisoformat(config['end'])
@@ -53,12 +53,16 @@ def evaluate(tape, output, config):
               ('retrospekcja', date(2024, 1, 1), date(2025, 12, 31)),
               ('2021–2025', start, date(2025, 12, 31))]
     phases += [(str(y), date(y, 1, 1), min(end, date(y + 1, 1, 1) - o)) for y in range(2021, end.year + 1)]
+    if forward:
+        phases = [('forward', start, end)]
+    base_symbol = benchmark.split('-')[0]
+    duo = '/'.join(symbol.split('-')[0] for symbol in tape[0][1])
     runs, diagnostics = {}, {}
     for mode in MODES:
         for multiplier in (1, 2):
             policy = Policy(mode)
             args = {k: v * multiplier for k, v in costs.items()}
-            result = run(tape, 'crypto', 'BTC-EUR', research=policy, trace_fills=True, **args)
+            result = run(tape, 'crypto', benchmark, research=policy, trace_fills=True, **args)
             runs[mode, multiplier] = (result['profiles'], policy)
             label = f'{mode} ×{multiplier}'
             diagnostics[label] = dict(restarts=policy.restarted, risk=result['risk_diagnostics'],
@@ -81,13 +85,15 @@ def evaluate(tape, output, config):
     cash, zeros = passive(tape[WARMUP:], D(0), **costs)
     benchmarks = {'cash': (cash, zeros, cash)}
     for p in 'ABCD':
-        matched = mean(exposure(v) for d, v in control.days[p].items() if d.year <= 2022)
+        matched = (allocations[p] if allocations is not None
+                   else mean(exposure(v) for d, v in control.days[p].items() if d.year <= 2022))
         ordinary, exposure_series = passive(tape[WARMUP:], matched, **costs)
         expensive, _ = passive(tape[WARMUP:], matched, **{k: v * 2 for k, v in costs.items()})
-        benchmarks[f'BTC/ETH {p}'] = (ordinary, exposure_series, expensive)
+        benchmarks[f'{duo} {p}'] = (ordinary, exposure_series, expensive)
     for name, first, last in phases:
         btc = metrics(baseline['E'], first, last)['net_return']
-        common = dict(period=name, from_date=first, through_date=last, btc_return=btc)
+        common = dict(period=name, from_date=first, through_date=last,
+                      benchmark=base_symbol, benchmark_return=btc)
         for mode in MODES:
             profiles, policy = runs[mode, 1]
             stress, _ = runs[mode, 2]
@@ -101,13 +107,13 @@ def evaluate(tape, output, config):
                                  block_days=sum(any(v['blocks']) for v in obs),
                                  cash_peak_block_days=sum(not v['held'] and v['blocks'][2] for v in obs),
                                  reject_days=len(rejects),
-                                 matched_btc_eth=metrics(benchmarks[f'BTC/ETH {p}'][0], first, last)['net_return']))
+                                 matched_passive=metrics(benchmarks[f'{duo} {p}'][0], first, last)['net_return']))
         for label, (profile, exposed, stress) in benchmarks.items():
             samples = [v for d, v in exposed.items() if first <= d <= last]
             rows.append(dict(**common, mode='benchmark', strategy=label, **metrics(profile, first, last),
                              net_double_cost=metrics(stress, first, last)['net_return'],
                              avg_exposure=mean(samples), invested_days=sum(v > 0 for v in samples),
-                             block_days=0, cash_peak_block_days=0, reject_days=0, matched_btc_eth=None))
+                             block_days=0, cash_peak_block_days=0, reject_days=0, matched_passive=None))
 
     with (output / 'crypto.csv').open('w', newline='') as stream:
         writer = csv.DictWriter(stream, fieldnames=list(rows[0]), lineterminator='\n')
@@ -120,12 +126,27 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--cache', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument('--independent', action='store_true')
+    modes.add_argument('--forward', action='store_true')
     a = parser.parse_args()
     config_path = Path(__file__).parents[1] / 'historical_replay' / 'config.json'
     config = json.loads(config_path.read_text())
+    symbols = ('LTC-EUR', 'XRP-EUR') if a.independent else SYMBOLS
+    allocations = None
+    if a.independent or a.forward:
+        with Path(__file__).with_name('crypto.csv').open() as stream:
+            allocations = {r['strategy']: D(r['avg_exposure']) for r in csv.DictReader(stream)
+                           if r['period'] == 'kalibracja' and r['mode'] == 'control'}
+    if a.forward:
+        config.update(start='2027-01-01', end='2027-03-31')
+    cache = PrivateCache(a.cache)
     tape = load_tape(date.fromisoformat(config['start']) - timedelta(days=WARMUP),
-                     date.fromisoformat(config['end']), PrivateCache(a.cache))
-    evaluate(tape, a.output, config)
+                     date.fromisoformat(config['end']), cache, symbols=symbols)
+    evaluate(tape, a.output, config, benchmark=symbols[0], allocations=allocations, forward=a.forward)
+    manifest = dict(symbols=symbols, config=config, requests=cache.requests,
+                    sources=list(cache.sources.values()))
+    (a.output / 'manifest.json').write_text(json.dumps(manifest, indent=2) + '\n')
 
 
 if __name__ == '__main__':

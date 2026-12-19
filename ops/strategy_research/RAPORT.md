@@ -32,3 +32,25 @@ python -m ops.strategy_research.run --cache data/historical-replay --output data
 ```
 
 [Protokół i przyszła próba](PLAN.md) · [Wyniki roczne, okresowe i benchmarki](crypto.csv) · [Diagnoza i daty wznowień](diagnostics.json)
+
+## Próba na nowych instrumentach
+
+Pary LTC/EUR i XRP/EUR spełniły kontrolę kompletności. Analiza objęła 2 198 zamkniętych dni na parę, w tym 20 dni rozgrzewki. Pobrano sześć nowych odpowiedzi Bitstamp. Kursy NBP pochodziły z cache.
+
+| Profil w 2021–2025 | Kontrola | Rzadsze transakcje | Rzadsze transakcje przy kosztach ×2 | Wznowienie |
+|---|---:|---:|---:|---:|
+| A | +2,77% | −0,28% | −0,46% | +4,38% |
+| B | +8,32% | +14,84% | −0,20% | +4,81% |
+| C | +0,71% | −1,35% | −1,56% | −2,46% |
+| D | +4,27% | −0,28% | −0,84% | +0,80% |
+
+Rezultat wariantu rzadszych wejść dla B zależy od założeń kosztowych. Poprawa D z BTC/ETH nie powtórzyła się na tych instrumentach. Pasywny LTC dał −41,78% przed podatkiem. W kontroli średnia ekspozycja A–D jest znacznie niższa od pełnej ekspozycji tego benchmarku.
+
+```sh
+python -m ops.strategy_research.run --independent --cache data/historical-replay --output data/strategy-independent
+python -m ops.strategy_research.run --forward --cache data/strategy-forward-cache --output data/strategy-forward
+```
+
+Tryb forward używa dat od 1 stycznia do 31 marca 2027, 20 dni rozgrzewki i portfeli startujących od gotówki. Uruchomienie wymaga zakończenia całego okna. Test forward jest przygotowany i oczekuje na dane.
+
+[Wyniki roczne LTC/XRP](independent.csv) · [Manifest](independent-sources.json) · [Diagnostyka](independent-diagnostics.json)
