@@ -49,7 +49,7 @@ def study(tape, config):
     if not start < train_end < validation_end < test_end <= end:
         raise ValueError('Invalid study boundaries')
     day = timedelta(days=1)
-    phases = [('Calibracja', start, train_end), ('Walidacja', train_end + day, validation_end),
+    phases = [('Kalibracja', start, train_end), ('Walidacja', train_end + day, validation_end),
               ('Test OOS', validation_end + day, test_end), ('2021–2025', start, test_end)]
     if end > test_end:
         phases.append(('Dodatkowy', test_end + day, end))
