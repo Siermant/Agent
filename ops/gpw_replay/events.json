@@ -1,0 +1,46 @@
+{
+  "coverage_end": "2026-12-18",
+  "issuer": "https://www.pkobp.pl/relacje-inwestorskie/akcjonariusze",
+  "archive": {
+    "PKOBP": {
+      "url": "https://www.gpw.pl/archiwum-notowan?fetch=1&type=10&instrument=PKOBP&date=",
+      "sha256": "2e3d8694063752afb042d12c2d7b9fa6a01346fe8ca3ab426379446416ec77d4"
+    },
+    "WIG": {
+      "url": "https://www.gpw.pl/archiwum-notowan?fetch=1&type=1&instrument=WIG&date=",
+      "sha256": "2fa86a51e7e776db526ba205cf360875f064fcdd5d4b6a1a2af39c0203de9b08"
+    }
+  },
+  "dividends": [
+    {
+      "ex": "2022-08-03",
+      "record": "2022-08-04",
+      "pay": "2022-08-23",
+      "pln": "1.83"
+    },
+    {
+      "ex": "2024-01-24",
+      "record": "2024-01-25",
+      "pay": "2024-02-01",
+      "pln": "1.28"
+    },
+    {
+      "ex": "2024-08-07",
+      "record": "2024-08-08",
+      "pay": "2024-08-22",
+      "pln": "2.59"
+    },
+    {
+      "ex": "2025-08-04",
+      "record": "2025-08-05",
+      "pay": "2025-08-14",
+      "pln": "5.48"
+    },
+    {
+      "ex": "2026-08-04",
+      "record": "2026-08-05",
+      "pay": "2026-08-13",
+      "pln": "6.14"
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "coverage_end": "2026-12-18",
+  "issuer": "https://agiofunds.pl/fundusz/beta-etf-wig20tr-pfiz/",
+  "archive": {
+    "ETFBW20TR": {
+      "url": "https://www.gpw.pl/archiwum-notowan?fetch=1&type=241&instrument=ETFBW20TR&date=",
+      "sha256": "48aca0526cc8e05b8bece2aa5a6931d2bf9f2340e8fd714a0d52dce4ac28d93d"
+    },
+    "WIG20TR": {
+      "url": "https://www.gpw.pl/archiwum-notowan?fetch=1&type=1&instrument=WIG20TR&date=",
+      "sha256": "7198c5caaa150e63bf5e0834255f08d7fe1d574dbfc2f32f2873fdd30d804f75"
+    }
+  },
+  "dividends": []
+}

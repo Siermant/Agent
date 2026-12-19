@@ -79,11 +79,11 @@ def spot_window(symbol, start, end, request):
     return rows
 
 
-def load_tape(start, end, cache):
+def load_tape(start, end, cache, *, symbols=SYMBOLS):
     if not start <= end < datetime.now(timezone.utc).date():
         raise ValueError('Use completed UTC dates')
     series = {}
-    for symbol in SYMBOLS:
+    for symbol in symbols:
         series[symbol] = {}
         cursor = start
         while cursor <= end:
@@ -124,5 +124,5 @@ def load_tape(start, end, cache):
     for day in days_between(start, end):
         _, fx = prior_rate(day, rates, ordered)
         bars.append((day, {symbol: tuple(price * fx for price in series[symbol][day])
-                           for symbol in SYMBOLS}))
+                           for symbol in symbols}))
     return bars

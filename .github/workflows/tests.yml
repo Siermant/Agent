@@ -3,7 +3,7 @@ on:
   push:
     branches: [develop]
   pull_request:
-    branches: [develop, codex/ike-oki-tax-foundation, codex/oki-valuations-emakler, codex/paper-account-comparison]
+    branches: [develop, codex/ike-oki-tax-foundation, codex/oki-valuations-emakler, codex/paper-account-comparison, codex/historical-strategy-replay]
   workflow_dispatch:
 permissions:
   contents: read

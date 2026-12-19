@@ -1,0 +1,211 @@
+{
+  "symbols": [
+    "LTC-EUR",
+    "XRP-EUR"
+  ],
+  "config": {
+    "start": "2021-01-01",
+    "end": "2026-12-18",
+    "calibration_end": "2022-12-31",
+    "validation_end": "2023-12-31",
+    "test_end": "2025-12-31",
+    "benchmark": "BTC-EUR",
+    "fee": "0.0025",
+    "spread": "0.002",
+    "slippage": "0.001",
+    "stress_multiplier": 2
+  },
+  "requests": 6,
+  "sources": [
+    {
+      "url": "https://www.bitstamp.net/api/v2/ohlc/ltceur/?step=86400&limit=1000&start=1607731200&end=1694044800&exclude_current_candle=true",
+      "fetched_at": "2026-12-19T09:52:39.306648+00:00",
+      "sha256": "60e6f0a22cdc16c77a66ed54986876716474d9fe89932b580c6d07317e4e1bf2"
+    },
+    {
+      "url": "https://www.bitstamp.net/api/v2/ohlc/ltceur/?step=86400&limit=1000&start=1694131200&end=1780444800&exclude_current_candle=true",
+      "fetched_at": "2026-12-19T09:52:40.225894+00:00",
+      "sha256": "92d9372aaf546c277106d88307ece84712a292bb41e0ffc539b89371043dee92"
+    },
+    {
+      "url": "https://www.bitstamp.net/api/v2/ohlc/ltceur/?step=86400&limit=198&start=1780531200&end=1797552000&exclude_current_candle=true",
+      "fetched_at": "2026-12-19T09:52:40.566602+00:00",
+      "sha256": "c0760c9eeb88a86555fa4f3a1795f68935bb6c17df55d65003c25cedcd83c636"
+    },
+    {
+      "url": "https://www.bitstamp.net/api/v2/ohlc/xrpeur/?step=86400&limit=1000&start=1607731200&end=1694044800&exclude_current_candle=true",
+      "fetched_at": "2026-12-19T09:52:40.956118+00:00",
+      "sha256": "16b10d85cfc2e540fb809a647f531f41ca589957ce43fdd3a62b056176f82ce4"
+    },
+    {
+      "url": "https://www.bitstamp.net/api/v2/ohlc/xrpeur/?step=86400&limit=1000&start=1694131200&end=1780444800&exclude_current_candle=true",
+      "fetched_at": "2026-12-19T09:52:42.040530+00:00",
+      "sha256": "a5768cc13c817ef7c79c83194b3a692ab8a8b4f539621a0b1a6dd3c64343b28f"
+    },
+    {
+      "url": "https://www.bitstamp.net/api/v2/ohlc/xrpeur/?step=86400&limit=198&start=1780531200&end=1797552000&exclude_current_candle=true",
+      "fetched_at": "2026-12-19T09:52:42.261818+00:00",
+      "sha256": "0c958a5a913c14d237796b714ac4b403cc7ed02487c0a7ec84a49de359a92d96"
+    },
+    {
+      "url": "https://api.nbp.pl/api/exchangerates/rates/a/eur/2020-12-02/2021-03-01/?format=json",
+      "fetched_at": "2026-12-19T08:42:27.180922+00:00",
+      "sha256": "ee1334199c9ee1de89d3b4bcdb9591605f5714f318878f87ddc3e7c9bf5f6e28"
+    },
+    {
+      "url": "https://api.nbp.pl/api/exchangerates/rates/a/eur/2021-03-02/2021-05-30/?format=json",
+      "fetched_at": "2026-12-19T08:42:27.612760+00:00",
+      "sha256": "81269bd768d6064074ac813e717bd15d09070dd6d90212e5996c07162d2f9bb7"
+    },
+    {
+      "url": "https://api.nbp.pl/api/exchangerates/rates/a/eur/2021-05-31/2021-08-28/?format=json",
+      "fetched_at": "2026-12-19T08:42:28.207006+00:00",
+      "sha256": "9793a296a5e08c989216d33378cead7dad7eb79a027eabe64afbd0863de21594"
+    },
+    {
+      "url": "https://api.nbp.pl/api/exchangerates/rates/a/eur/2021-08-29/2021-11-26/?format=json",
+      "fetched_at": "2026-12-19T08:42:28.710068+00:00",
+      "sha256": "9c1fc069f06357d807deebfd58bc294045cfb485f37cafa5a1e4c1f801291953"
+    },
+    {
+      "url": "https://api.nbp.pl/api/exchangerates/rates/a/eur/2021-11-27/2022-02-24/?format=json",
+      "fetched_at": "2026-12-19T08:42:29.331101+00:00",
+      "sha256": "1cf4d496ad892e1af592f2ee0a68b5fdfc9669ab35376989909ae5da15c5b739"
+    },
+    {
+      "url": "https://api.nbp.pl/api/exchangerates/rates/a/eur/2022-02-25/2022-05-25/?format=json",
+      "fetched_at": "2026-12-19T08:42:29.844678+00:00",
+      "sha256": "e3cb3c6fe1b7d58e8762a9938319a81efbc4bbff5694ed41a6de753eb3c0e61c"
+    },
+    {
+      "url": "https://api.nbp.pl/api/exchangerates/rates/a/eur/2022-05-26/2022-08-23/?format=json",
+      "fetched_at": "2026-12-19T08:42:30.311889+00:00",
+      "sha256": "31836cd004038fa79f90f34707184ee95ad6121addc3a1248ccf6a1a59fc488e"
+    },
+    {
+      "url": "https://api.nbp.pl/api/exchangerates/rates/a/eur/2022-08-24/2022-11-21/?format=json",
+      "fetched_at": "2026-12-19T08:42:30.828685+00:00",
+      "sha256": "c1b493fee6f52204e05de781cb0fe3b2bc98642251ad40fd647dad891acbc004"
+    },
+    {
+      "url": "https://api.nbp.pl/api/exchangerates/rates/a/eur/2022-11-22/2023-02-19/?format=json",
+      "fetched_at": "2026-12-19T08:42:31.355267+00:00",
+      "sha256": "4c07e5f65e1e30fcce35af3ced2ec27ccec4f5bb2b5ae77b3bf1740b70f29052"
+    },
+    {
+      "url": "https://api.nbp.pl/api/exchangerates/rates/a/eur/2023-02-20/2023-05-20/?format=json",
+      "fetched_at": "2026-12-19T08:42:31.946049+00:00",
+      "sha256": "97459250469279847c4370d2ddac56b74b5d5399a78107ceeab89eab76c1f160"
+    },
+    {
+      "url": "https://api.nbp.pl/api/exchangerates/rates/a/eur/2023-05-21/2023-08-18/?format=json",
+      "fetched_at": "2026-12-19T08:42:32.430382+00:00",
+      "sha256": "87f0e7cb4ef3dd7e75d695410b498fa90c6a9274a9c811944ea1016305d82350"
+    },
+    {
+      "url": "https://api.nbp.pl/api/exchangerates/rates/a/eur/2023-08-19/2023-11-16/?format=json",
+      "fetched_at": "2026-12-19T08:42:32.947755+00:00",
+      "sha256": "edbdebdd023bec2fbebcdbb95508f33171d13a8d2f4c01010f9b4425091fd998"
+    },
+    {
+      "url": "https://api.nbp.pl/api/exchangerates/rates/a/eur/2023-11-17/2024-02-14/?format=json",
+      "fetched_at": "2026-12-19T08:42:33.448466+00:00",
+      "sha256": "6ef0b4cb7511c28b1f5416bbe7ae10521769cc9999f2c64d30a8c19dfe69d586"
+    },
+    {
+      "url": "https://api.nbp.pl/api/exchangerates/rates/a/eur/2024-02-15/2024-05-14/?format=json",
+      "fetched_at": "2026-12-19T08:42:33.917880+00:00",
+      "sha256": "fe6ac8fd963b9a71580e5a8836a4b5de668847989643050e892edacd284aabb0"
+    },
+    {
+      "url": "https://api.nbp.pl/api/exchangerates/rates/a/eur/2024-05-15/2024-08-12/?format=json",
+      "fetched_at": "2026-12-19T08:42:34.490555+00:00",
+      "sha256": "778f7568913aa43c059ea0139f8b01c135fc54704f0ea21b69c7cc3e4d756178"
+    },
+    {
+      "url": "https://api.nbp.pl/api/exchangerates/rates/a/eur/2024-08-13/2024-11-10/?format=json",
+      "fetched_at": "2026-12-19T08:42:35.022069+00:00",
+      "sha256": "a5a94f7be7def672f9ca94915073eab3bf80800f5a18a261936c00773e0cea88"
+    },
+    {
+      "url": "https://api.nbp.pl/api/exchangerates/rates/a/eur/2024-11-11/2025-02-08/?format=json",
+      "fetched_at": "2026-12-19T08:42:35.760335+00:00",
+      "sha256": "7337966d0b31193439dd2fbf0414ac65d052e3a24216610f31d9b4b16e79b0a7"
+    },
+    {
+      "url": "https://api.nbp.pl/api/exchangerates/rates/a/eur/2025-02-09/2025-05-09/?format=json",
+      "fetched_at": "2026-12-19T08:42:36.262126+00:00",
+      "sha256": "27c54452f3c8986d6187d327c397140fc6c1e2d5331955542b136e62749c32d2"
+    },
+    {
+      "url": "https://api.nbp.pl/api/exchangerates/rates/a/eur/2025-05-10/2025-08-07/?format=json",
+      "fetched_at": "2026-12-19T08:42:36.818329+00:00",
+      "sha256": "f96404adbd18398d7fa5af67f4dcc53cb03becdb3d63aa228c2b4d53aa4df4b0"
+    },
+    {
+      "url": "https://api.nbp.pl/api/exchangerates/rates/a/eur/2025-08-08/2025-11-05/?format=json",
+      "fetched_at": "2026-12-19T08:42:37.450036+00:00",
+      "sha256": "8159f6a4c91799a9549f786fa51b4e0593cc4262e2c8a828580193e5c2dd02ef"
+    },
+    {
+      "url": "https://api.nbp.pl/api/exchangerates/rates/a/eur/2025-11-06/2026-02-03/?format=json",
+      "fetched_at": "2026-12-19T08:42:37.938633+00:00",
+      "sha256": "c9b0716b83e7e0665b248a38e5dc77b3b980fbe792f7a431b0dee0c87b1ee9c3"
+    },
+    {
+      "url": "https://api.nbp.pl/api/exchangerates/rates/a/eur/2026-02-04/2026-05-04/?format=json",
+      "fetched_at": "2026-12-19T08:42:38.380318+00:00",
+      "sha256": "7d35b2fcfd6f629c6bbc5327d4f7b292a3d52c819aa3088f5c1e324c662bcd2a"
+    },
+    {
+      "url": "https://api.nbp.pl/api/exchangerates/rates/a/eur/2026-05-05/2026-08-02/?format=json",
+      "fetched_at": "2026-12-19T08:42:38.718449+00:00",
+      "sha256": "52e7f94016915d3de0306632aff72da5b50fa4e6af1c7b50cba75cedb626e133"
+    },
+    {
+      "url": "https://api.nbp.pl/api/exchangerates/rates/a/eur/2026-08-03/2026-10-31/?format=json",
+      "fetched_at": "2026-12-19T08:42:39.234835+00:00",
+      "sha256": "1e9fd3257033995408d0bd7a07bd5c40891216b9d72b9ee844e5fecd60978706"
+    },
+    {
+      "url": "https://api.nbp.pl/api/exchangerates/rates/a/eur/2026-11-01/2026-12-17/?format=json",
+      "fetched_at": "2026-12-19T08:42:39.816842+00:00",
+      "sha256": "ccf204040ca2e14397ccb9fb5799929f009f670948b9c8bf67796601f639cbe5"
+    },
+    {
+      "url": "https://static.nbp.pl/dane/kursy/xml/dir2020.txt",
+      "fetched_at": "2026-12-19T08:44:18.246579+00:00",
+      "sha256": "f4a162129d43733686c54c6f490e7d75dc48b613f3e74b869758c9ef7dbcad0f"
+    },
+    {
+      "url": "https://static.nbp.pl/dane/kursy/xml/dir2021.txt",
+      "fetched_at": "2026-12-19T08:44:18.812415+00:00",
+      "sha256": "ca719ea5bc4cd24db398516c6de3f5f8b0819cb0542c576e74b5833534eb4aa8"
+    },
+    {
+      "url": "https://static.nbp.pl/dane/kursy/xml/dir2022.txt",
+      "fetched_at": "2026-12-19T08:44:19.402622+00:00",
+      "sha256": "af1750ec2cb2d6ef8c9a09a5ba5a475522148449bdd58e7152d224ed7478b69c"
+    },
+    {
+      "url": "https://static.nbp.pl/dane/kursy/xml/dir2023.txt",
+      "fetched_at": "2026-12-19T08:44:19.896046+00:00",
+      "sha256": "4c72ebbe967f4bc28f7519ab3c0cf7e1bbf48acd3c07d3969994ffceaae5f3d2"
+    },
+    {
+      "url": "https://static.nbp.pl/dane/kursy/xml/dir2024.txt",
+      "fetched_at": "2026-12-19T08:44:20.378433+00:00",
+      "sha256": "d7ca0c7d1317e13f02f08eba27ecd6139ae2b14407d341e5053db8a47d2131c5"
+    },
+    {
+      "url": "https://static.nbp.pl/dane/kursy/xml/dir2025.txt",
+      "fetched_at": "2026-12-19T08:44:20.900888+00:00",
+      "sha256": "156b3b75bf9a6bae13ff3c6c78c925c1d8e9fb50210352b65ef8bb9e6ea4f5fa"
+    },
+    {
+      "url": "https://static.nbp.pl/dane/kursy/xml/dir.txt",
+      "fetched_at": "2026-12-19T08:44:21.507116+00:00",
+      "sha256": "1b8e703136555cdebd9b8bea52eac16e9f64c1e97d8de9981c66d783202782e7"
+    }
+  ]
+}
