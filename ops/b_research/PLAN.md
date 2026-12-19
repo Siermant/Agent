@@ -1,0 +1,7 @@
+# Protokół dalszej próby B
+
+Przed uruchomieniem zamrażamy dwa warianty oraz porównania z oryginalnym B, B z PR #9, prostszymi A/D z PR #9 i pasywną mieszanką dopasowaną do średniej ekspozycji B z kalibracji #9. Kapitał to 20 000 PLN, koszty, bar, wejścia na otwarciu, sygnały z poprzednich zamknięć i blokada ledger zgodne z PR #9. Wszystkie kombinacje kosztów ×1 i ×2 publikujemy. Bez wznowień.
+
+- `margin` zmienia bufor ponad koszty round-trip z 0,5 do 1,5 punktu procentowego, wejścia nadal mogą wystąpić tylko w poniedziałek. Utrzymanie pozycji przy zaniku sygnału wymaga zamknięcia przynajmniej na 98% SMA20, zamiast 99%. Reguły stopu pozostają te same.
+- `risk_budget` zachowuje próg i histerezę PR #9. Budżet wejścia wynosi 3% wartości rachunku, jeśli odchylenie standardowe 19 ostatnich dziennych zmian wynosi do 3%, w przeciwnym razie 1,5%. Maksymalny cel ekspozycji przy nowych wejściach to 6%. Pozycje mogą przekroczyć cel wraz ze zmianą ceny. Dywersyfikacja jest ograniczona do dwóch par obecnych w badaniu.
+- Punktem odniesienia dla zachowania w spadkach i hossie są roczne wyniki 2022 i 2024. Wybór do przyszłej obserwacji wymaga poprawy Sortino i kosztu ×2 w obu okresach 2021–2022 i 2023 oraz maksymalnego obsunięcia do 6% w każdym z nich. Późniejsze BTC/ETH i LTC/XRP są retrospektywne. Niespełnienie kryterium oznacza zachowanie zamrożonej B. Próbę przyszłą 2027-Q1 definiuje istniejący runner dla pierwotnych wariantów.
