@@ -97,7 +97,7 @@ def _ensure_schema(db: sqlite3.Connection):
 
 
 def advance(root: Path, inputs, portfolios, catalog, benchmark: Benchmark, *, selected_on: date,
-            emakler=MBANK_EMAKLER) -> dict:
+            emakler=MBANK_EMAKLER, panel_day=None, initial_day=None) -> dict:
     """Commit a common batch to all portfolios or roll back. Restart by replaying the journal."""
     specs = tuple(portfolios)
     # Config is sealed so historical lots, eligibility and pools cannot change on restart.
@@ -124,9 +124,26 @@ def advance(root: Path, inputs, portfolios, catalog, benchmark: Benchmark, *, se
                 raise ValueError(f'Paper journal only appends new days after {newest}')
             db.execute('INSERT INTO market_days VALUES (?, ?)', (key, raw))
             newest = key
+        if panel_day is not None:
+            if initial_day and db.execute('SELECT min(day) FROM market_days').fetchone()[0] != initial_day.isoformat():
+                raise ValueError('Missing initial close')
+            if newest != panel_day.isoformat():
+                raise ValueError('Paper tape does not reach the requested close')
+            db.execute('CREATE TABLE IF NOT EXISTS panel_v1 (day TEXT PRIMARY KEY, payload TEXT)')
+            cached = db.execute('SELECT payload FROM panel_v1 WHERE day=?', (newest,)).fetchone()
+            if cached:
+                return json.loads(cached[0])
         tape = (decode_frame(json.loads(row[0])) for row in
                 db.execute('SELECT payload FROM market_days ORDER BY day'))
-        return compare_accounts(tape, specs, catalog, benchmark, selected_on=selected_on, emakler=emakler)
+        result = compare_accounts(tape, specs, catalog, benchmark, selected_on=selected_on, emakler=emakler)
+
+        if panel_day is None:
+            return result
+        from .paper_panel import compact
+        payload = encode(compact(result, newest))
+        db.execute('DELETE FROM panel_v1')
+        db.execute('INSERT INTO panel_v1 VALUES (?, ?)', (newest, payload))
+        return json.loads(payload)
 
 
 def _portfolios(rows: list[dict]) -> tuple[Portfolio, ...]:
