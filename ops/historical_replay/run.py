@@ -83,7 +83,7 @@ def write_report(folder, rows, chosen):
         return '—' if value is None else f'{value * 100:.2f}%'
 
     csv_buffer = StringIO()
-    writer = csv.DictWriter(csv_buffer, fieldnames=list(rows[0]))
+    writer = csv.DictWriter(csv_buffer, fieldnames=list(rows[0]), lineterminator='\n')
     writer.writeheader()
     writer.writerows(rows)
     publish(folder / 'wyniki.csv', csv_buffer.getvalue())
