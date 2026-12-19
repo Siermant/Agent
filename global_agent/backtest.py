@@ -70,7 +70,7 @@ def signal(profile, closes, held):
     raise ValueError('Unknown profile')
 
 
-def run(bars, kind, benchmark, fee='0.0025', spread='0.002', slippage='0.001', min_fee='0', lot=None, *, spread_by_symbol=None, entry_gate='none'):
+def run(bars, kind, benchmark, fee='0.0025', spread='0.002', slippage='0.001', min_fee='0', lot=None, *, spread_by_symbol=None, entry_gate='none', trace_fills=False):
     """A-E over one aligned market/account type. Costs are user assumptions."""
     if kind not in CAPITALS or benchmark not in bars[0][1]:
         raise ValueError('Invalid account type or benchmark')
@@ -94,6 +94,7 @@ def run(bars, kind, benchmark, fee='0.0025', spread='0.002', slippage='0.001', m
     clock = [None]
     closes = defaultdict(list)
     history = {p: [] for p in 'ABCDE'}
+    fills = {p: [] for p in 'ABCDE'}
     blocked = {p: 0 for p in 'ABCDE'}
     diagnostics = {p:{'close_day_block_days':0,'close_week_block_days':0,
                      'close_peak_block_days':0,'close_any_block_days':0,
@@ -105,16 +106,21 @@ def run(bars, kind, benchmark, fee='0.0025', spread='0.002', slippage='0.001', m
             return {p['account'].split(':')[0]: p for p in ledger.status() if p['account'].endswith(':'+kind)}
         def quotes(values, idx):
             return {s: (v[idx]*(1-spreads[s]/2), v[idx]*(1+spreads[s]/2), clock[0]) for s,v in values.items()}
-        def fill(p, sym, side, qty, q, day):
+        def fill(p, sym, side, qty, q, day, mid):
             if qty <= 0:
                 return False
             try:
-                ledger.execute(p+':'+kind, f'{day}:{sym}:{side}', sym, side, qty, q, fee, slip, minimum, market_open=True, approved=True)
+                execution = ledger.execute(p+':'+kind, f'{day}:{sym}:{side}', sym, side, qty, q, fee, slip, minimum, market_open=True, approved=True)
             except ValueError as exc:
                 if str(exc) not in ('Risk limit', 'Insufficient cash'):
                     raise
                 blocked[p] += 1
                 return False
+            if trace_fills:
+                # Use the original opening mid to measure spread and slippage.
+                fills[p].append(dict(day=day.isoformat(), symbol=sym, side=side,
+                                     quantity=qty, price=D(execution['price_pln']),
+                                     commission=D(execution['fee_pln']), mid=mid))
             return True
         for index, (day, values) in enumerate(bars):
             if index >= WARMUP:
@@ -128,12 +134,12 @@ def run(bars, kind, benchmark, fee='0.0025', spread='0.002', slippage='0.001', m
                             ask = q[benchmark][1]*(1+slip)
                             available = D(state['cash_pln'])-minimum-D('.01')
                             qty = round_qty(max(D(0), available)/(ask*(1+fee)))
-                            fill(p, benchmark, 'buy', qty, q, day)
+                            fill(p, benchmark, 'buy', qty, q, day, values[benchmark][0])
                         continue
                     # Sell first, then use cash from completed simulated fills.
                     for sym, qty in sorted(positions.items()):
                         if not signal(p, closes[sym], True):
-                            fill(p, sym, 'sell', qty, q, day)
+                            fill(p, sym, 'sell', qty, q, day, values[sym][0])
                     for sym in sorted(values):
                         current = states()[p]
                         if sym in current['positions'] or not signal(p, closes[sym], False):
@@ -151,7 +157,7 @@ def run(bars, kind, benchmark, fee='0.0025', spread='0.002', slippage='0.001', m
                         budget = min(equity*D('.045'), cash-equity*D('.20'), equity*EXPOSURE[p]-invested)
                         ask = q[sym][1]*(1+slip)
                         qty = round_qty(max(D(0), budget-minimum-D('.01'))/(ask*(1+fee)))
-                        fill(p, sym, 'buy', qty, q, day)
+                        fill(p, sym, 'buy', qty, q, day, values[sym][0])
                 clock[0] = datetime.combine(day, time(17), timezone.utc)
                 q = quotes(values, 1)
                 for p in 'ABCDE':
@@ -191,6 +197,8 @@ def run(bars, kind, benchmark, fee='0.0025', spread='0.002', slippage='0.001', m
                 drawdown = max(drawdown, 1-equity/peak)
             end = history[p][-1][1]
             result[p] = {'equity_pln': str(end), 'return_pct': str((end/CAPITALS[kind]-1)*100), 'max_close_drawdown_pct': str(drawdown*100), 'fills': state['fills'], 'blocked': blocked[p], 'history': history[p]}
+            if trace_fills:
+                result[p]['fill_history'] = fills[p]
     return {'mode':'offline_backtest', 'account_type':kind, 'benchmark':benchmark, 'warmup_sessions':WARMUP, 'assumptions':{'fee':str(fee),'spread':str(spread) if spread_by_symbol is None else None,'spread_by_symbol':{s:str(v) for s,v in sorted(spreads.items())},'slippage':str(slip),'min_fee':str(minimum),'lot':str(step)}, 'limitations':['PLN input, externally verified aligned sessions and eligibility','No taxes, dividends, corporate actions, intraday stops or liquidity model','D is rules-based; C is not yet a true grid','Benchmark has higher exposure than active profiles; compare risk as well as returns'], 'entry_gate':entry_gate,'risk_diagnostics':diagnostics,'profiles':result}
 
 

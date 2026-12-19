@@ -1,0 +1,12 @@
+{
+  "start": "2021-01-01",
+  "end": "2026-12-18",
+  "calibration_end": "2022-12-31",
+  "validation_end": "2023-12-31",
+  "test_end": "2025-12-31",
+  "benchmark": "BTC-EUR",
+  "fee": "0.0025",
+  "spread": "0.002",
+  "slippage": "0.001",
+  "stress_multiplier": 2
+}
